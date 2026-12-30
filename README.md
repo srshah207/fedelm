@@ -106,8 +106,8 @@ Prebuilt release binaries for **macOS (Apple Silicon & Intel)**, **Windows x64**
 # Shell installer (macOS / Linux)
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.sh | sh
 
-# Cargo Binstall (prebuilt binary)
-cargo binstall fedelm
+# Cargo Binstall (prebuilt binary from GitHub Releases)
+cargo binstall --git https://github.com/srshah207/fedelm fedelm
 
 # Build from source (Rust 1.89+)
 cargo install --path crates/cli
@@ -115,7 +115,7 @@ cargo install --path crates/cli
 
 ```powershell
 # PowerShell installer (Windows)
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.ps1 | iex"
 ```
 
 Package manager manifests are included for Homebrew, WinGet, and Scoop (`dist-workspace.toml`, `packaging/scoop/fedelm.json`, `.github/workflows/publish-*.yml`).

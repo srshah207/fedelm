@@ -55,7 +55,6 @@ jobs:
           cp "target/${{ matrix.target }}/release/fedelm" "dist/${PKG}/"
           cp README.md LICENSE-MIT LICENSE-APACHE "dist/${PKG}/"
           tar -C dist -czf "dist/${PKG}.tar.gz" "${PKG}"
-          shasum -a 256 "dist/${PKG}.tar.gz" | awk '{print $1 "  " FILENAME}' > /dev/null
           (cd dist && shasum -a 256 "${PKG}.tar.gz" > "${PKG}.tar.gz.sha256")
 
       - name: Package archive and SHA-256 checksum (Windows)
@@ -93,15 +92,21 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
-      - name: Generate combined SHA256SUMS.txt
+      - name: Bundle installers and combined SHA256SUMS.txt
         shell: bash
         run: |
+          cp packaging/installers/fedelm-installer.sh artifacts/fedelm-installer.sh
+          cp packaging/installers/fedelm-installer.ps1 artifacts/fedelm-installer.ps1
+          chmod 0755 artifacts/fedelm-installer.sh
           cd artifacts
           cat *.sha256 | sort -k2 > SHA256SUMS.txt
 
@@ -113,8 +118,8 @@ jobs:
             ## Quick Install
 
             - **macOS / Linux (Shell):** `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.sh | sh`
-            - **Windows (PowerShell):** `powershell -ExecutionPolicy Bypass -c "irm https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.ps1 | iex"`
-            - **Cargo Binstall:** `cargo binstall fedelm`
+            - **Windows (PowerShell):** `powershell -ExecutionPolicy Bypass -c "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.ps1 | iex"`
+            - **Cargo Binstall:** `cargo binstall --git https://github.com/${{ github.repository }} fedelm`
             - **Self-Update:** `fedelm update`
 
             Every archive includes a matching `.sha256` file and combined `SHA256SUMS.txt`.

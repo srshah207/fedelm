@@ -91,13 +91,21 @@ struct RuntimeCtx {
 
 /// Launches the live interactive Ratatui event loop wired to `backend`.
 pub async fn run(backend: Arc<dyn AppBackend>) -> Result<(), DomainError> {
+    run_with_options(backend, true).await
+}
+
+/// Launches the live interactive event loop with optional background update check.
+pub async fn run_with_options(
+    backend: Arc<dyn AppBackend>,
+    check_updates: bool,
+) -> Result<(), DomainError> {
     install_panic_hook();
     let mut guard =
         TerminalGuard::enter().map_err(|e| DomainError::Storage(format!("terminal init: {e}")))?;
     let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))
         .map_err(|e| DomainError::Storage(format!("terminal backend: {e}")))?;
 
-    let result = run_loop(&mut terminal, backend).await;
+    let result = run_loop(&mut terminal, backend, check_updates).await;
     guard.restore();
     result
 }
@@ -105,6 +113,7 @@ pub async fn run(backend: Arc<dyn AppBackend>) -> Result<(), DomainError> {
 async fn run_loop(
     terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     backend: Arc<dyn AppBackend>,
+    check_updates: bool,
 ) -> Result<(), DomainError> {
     let theme = Theme::detect();
     let mut state = AppState::new(theme.mode);
@@ -122,6 +131,9 @@ async fn run_loop(
     dispatch_effect(&mut ctx, &mut state, Effect::LoadDownloads);
     dispatch_effect(&mut ctx, &mut state, Effect::CheckFfmpeg);
     dispatch_effect(&mut ctx, &mut state, Effect::LoadSubtitleSettings);
+    if check_updates {
+        dispatch_effect(&mut ctx, &mut state, Effect::CheckForUpdates);
+    }
 
     #[cfg(feature = "effects")]
     let mut startup_effect = create_fade_effect(state.theme);
@@ -346,7 +358,8 @@ fn spawn_simple_effect(
             | Effect::ResumeDownload(_)
             | Effect::CancelDownload { .. }
             | Effect::ClearCompletedDownloads
-            | Effect::CheckFfmpeg => run_download_effect(backend, tx, effect).await,
+            | Effect::CheckFfmpeg
+            | Effect::CheckForUpdates => run_download_effect(backend, tx, effect).await,
             _ => {}
         }
     });
@@ -463,6 +476,9 @@ async fn run_download_effect(
         },
         Effect::CheckFfmpeg => {
             let _ = tx.send(Action::FfmpegChecked(backend.check_ffmpeg().await));
+        }
+        Effect::CheckForUpdates => {
+            let _ = tx.send(Action::UpdateChecked(backend.check_for_updates().await));
         }
         Effect::LoadSubtitleSettings => {
             let _ = tx.send(Action::SubtitleSettingsLoaded(

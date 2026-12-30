@@ -26,6 +26,7 @@ use app_infra::secret_store::{MemorySecretStore, OsKeyringSecretStore};
 use app_infra::sqlite_store::SqliteProviderStore;
 use clap::Parser;
 
+#[allow(clippy::too_many_lines)]
 #[tokio::main]
 async fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -75,7 +76,7 @@ async fn main() -> ExitCode {
     let muxer: Arc<dyn MuxerPort> = Arc::new(FfmpegMuxer::from_path());
     let store_port: Arc<dyn ProviderStorePort> = store.clone();
     let history_port: Arc<dyn DownloadHistoryStorePort> = store.clone();
-    let settings_port: Arc<dyn SettingsStorePort> = store;
+    let settings_port: Arc<dyn SettingsStorePort> = store.clone();
     let subtitle_service = match (OpenSubtitlesHttpAdapter::new(), HttpSubtitleFetcher::new()) {
         (Ok(os), Ok(fetcher)) => Some(Arc::new(SubtitleService::new(
             Arc::new(os),
@@ -93,16 +94,19 @@ async fn main() -> ExitCode {
             Some(store_port),
             ConnectionTesterConfig::default(),
         ));
-        let backend = Arc::new(CoreBackend::with_subtitle_service(
-            providers,
-            tester,
-            history_port,
-            muxer,
-            DEFAULT_MAX_CONCURRENT_JOBS as usize,
-            subtitle_service,
-        ));
+        let backend = Arc::new(
+            CoreBackend::with_subtitle_service(
+                providers,
+                tester,
+                history_port,
+                muxer,
+                DEFAULT_MAX_CONCURRENT_JOBS as usize,
+                subtitle_service,
+            )
+            .with_update_store(store),
+        );
         let _ = backend.startup_init().await;
-        if let Err(err) = app_tui::run(backend).await {
+        if let Err(err) = app_tui::runtime::run_with_options(backend, !cli.no_update_check).await {
             eprintln!("error: {err}");
             return ExitCode::FAILURE;
         }
@@ -133,7 +137,7 @@ async fn main() -> ExitCode {
 
 async fn run_demo() -> ExitCode {
     let backend = Arc::new(DemoBackend::new());
-    if let Err(err) = app_tui::run(backend).await {
+    if let Err(err) = app_tui::runtime::run_with_options(backend, false).await {
         eprintln!("error: {err}");
         return ExitCode::FAILURE;
     }

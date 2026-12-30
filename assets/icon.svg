@@ -27,7 +27,7 @@
   <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#glow)"/>
   <rect x="13" y="13" width="230" height="230" rx="53" fill="none" stroke="url(#rim)" stroke-width="2"/>
 
-  <!-- Three parallel stream bars evoking IPTV + IDM chunks + soft subtitles -->
+  <!-- Three parallel stream bars evoking IPTV + parallel chunks + soft subtitles -->
   <rect x="52" y="70" width="96" height="16" rx="8" fill="#5AC8FA" fill-opacity="0.92"/>
   <rect x="158" y="70" width="38" height="16" rx="8" fill="#30D158" fill-opacity="0.22"/>
   <circle cx="192" cy="78" r="7.5" fill="#30D158"/>

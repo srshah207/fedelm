@@ -92,6 +92,9 @@ pub trait AppBackend: Send + Sync {
             "OpenSubtitles backend not configured".to_owned(),
         ))
     }
+    async fn check_for_updates(&self) -> Option<(String, String)> {
+        None
+    }
     #[allow(clippy::too_many_arguments)]
     async fn attach_subtitles(
         &self,

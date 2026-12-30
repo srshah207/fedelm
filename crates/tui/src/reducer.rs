@@ -132,6 +132,7 @@ fn reduce_backend_action(state: &mut AppState, action: Action) -> Vec<Effect> {
             result: Ok(poster),
         } => apply_poster_loaded(state, &url, poster),
         Action::FfmpegChecked(caps) => state.ffmpeg_caps = Some(caps),
+        Action::UpdateChecked(update) => state.available_update = update,
         Action::SubtitleSettingsLoaded(Ok(settings)) => {
             state.subtitle_settings = settings.clone();
             if let Some(ModalState::SubtitleSettings(form)) = &mut state.modal {
@@ -503,6 +504,13 @@ fn handle_mouse(state: &mut AppState, mouse: MouseEvent) -> Vec<Effect> {
             state.modal = Some(ModalState::Spotlight(Box::default()));
             Vec::new()
         }
+        HitTarget::UpdatePill => {
+            if let Some((ver, cmd)) = &state.available_update {
+                let msg = format!("Run '{cmd}' to upgrade to v{ver}");
+                state.push_toast(ToastLevel::Info, msg);
+            }
+            Vec::new()
+        }
         HitTarget::AddProvider => {
             state.modal = Some(ModalState::ProviderForm(Box::new(
                 ProviderFormState::new_empty(),
@@ -667,8 +675,8 @@ fn execute_spotlight_command(state: &mut AppState, cmd: SpotlightCommandId) -> V
 fn toggle_theme(state: &mut AppState) {
     state.theme = state.theme.toggle_dark_light();
     let label = match state.theme.mode {
-        crate::theme::ThemeMode::Dark => "Switched to Apple Dark theme",
-        crate::theme::ThemeMode::Light => "Switched to Apple Light theme",
+        crate::theme::ThemeMode::Dark => "Switched to Studio Dark theme",
+        crate::theme::ThemeMode::Light => "Switched to Studio Light theme",
         crate::theme::ThemeMode::AnsiBasic => "NO_COLOR active (ANSI Basic theme)",
     };
     state.push_toast(ToastLevel::Info, label);

@@ -16,11 +16,11 @@ pub fn render_hints(frame: &mut Frame<'_>, area: Rect, state: &AppState) {
     } else {
         match state.active_tab {
             ActiveTab::Library => {
-                " Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Spotlight · ? Help"
+                " Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Palette · ? Help"
             }
             ActiveTab::Downloads => " p Pause · r Resume · c Cancel · X Discard · C Clear · ? Help",
             ActiveTab::Providers => {
-                " Tab Pane · 1-3 Tabs · Alt+T Theme · Ctrl+K Spotlight · ? Help · q Quit"
+                " Tab Pane · 1-3 Tabs · Alt+T Theme · Ctrl+K Palette · ? Help · q Quit"
             }
         }
     };

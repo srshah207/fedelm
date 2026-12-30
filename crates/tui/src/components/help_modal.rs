@@ -14,8 +14,8 @@ use crate::state::AppState;
 const SHORTCUTS: &[(&str, &str)] = &[
     ("1 / 2 / 3", "Switch Library / Downloads / Providers"),
     ("Tab / Shift+Tab", "Cycle focus pane"),
-    ("Ctrl+K", "Open Spotlight command palette"),
-    ("Alt+T", "Toggle Apple Dark / Light theme"),
+    ("Ctrl+K", "Open Command Palette"),
+    ("Alt+T", "Toggle Studio Dark / Light theme"),
     ("i", "Toggle Inspector drawer"),
     ("s / S", "Cycle sort field / toggle direction"),
     ("?", "Toggle this help sheet"),

@@ -11,3 +11,4 @@ pub mod paths;
 pub mod secret_store;
 pub mod sqlite_store;
 pub mod stalker_http;
+pub mod updater;

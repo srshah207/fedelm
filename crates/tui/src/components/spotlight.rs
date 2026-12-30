@@ -18,7 +18,7 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &AppState, spot: &Spotli
         frame,
         rect,
         Span::styled(
-            " Spotlight  (Ctrl+K) ",
+            " Command Palette  (Ctrl+K) ",
             Style::new()
                 .fg(theme.text_primary)
                 .add_modifier(Modifier::BOLD),

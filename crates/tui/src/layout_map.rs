@@ -11,6 +11,7 @@ use crate::state::{ActiveTab, KindFilter};
 pub enum HitTarget {
     Tab(ActiveTab),
     SpotlightPill,
+    UpdatePill,
     AddProvider,
     ProviderRow(usize),
     KindFilter(KindFilter),

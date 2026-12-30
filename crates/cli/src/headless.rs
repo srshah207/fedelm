@@ -40,6 +40,7 @@ use crate::headless_args::{
     AttachSubtitlesArgs, ClearableSecret, Cli, Commands, ConfigSubcommand, DownloadArgs,
     DownloadsSubcommand, GetArgs, IdentityFlags, ListArgs, OpenSubtitlesAction, OpenSubtitlesArgs,
     ProviderAddArgs, ProviderEditArgs, ProviderSubcommand, SearchArgs, SubtitlesSubcommand,
+    UpdateArgs,
 };
 use crate::tui_backend::build_portal_adapter;
 
@@ -112,7 +113,138 @@ pub async fn run_with_subtitles(
                 handle_subtitles_attach(attach, muxer, subtitles, stdout).await
             }
         },
+        Commands::Update(u_args) => handle_update(u_args, stdin, stdout).await,
     }
+}
+
+#[allow(clippy::too_many_lines)]
+async fn handle_update(
+    args: UpdateArgs,
+    stdin: &mut (impl BufRead + Send),
+    stdout: &mut (impl Write + Send),
+) -> Result<i32, DomainError> {
+    let exe_path = std::env::current_exe()
+        .map_err(|e| DomainError::Update(format!("cannot locate current executable: {e}")))?;
+    let receipt = exe_path
+        .parent()
+        .is_some_and(|dir| dir.join("fedelm-receipt.json").exists());
+    let method = app_domain::update::detect_install_method(&exe_path, receipt);
+    let repo = std::env::var("FEDELM_UPDATE_REPO")
+        .unwrap_or_else(|_| app_domain::update::DEFAULT_UPDATE_REPO.to_owned());
+    let current = env!("CARGO_PKG_VERSION");
+    let target = app_domain::update::current_target_triple();
+    let updater = app_infra::updater::ReleaseUpdater::new()?;
+
+    let info = match args.version.as_deref() {
+        Some(tag) => {
+            updater
+                .check_release_tag(&repo, tag, current, target)
+                .await?
+        }
+        None => updater.check_latest_release(&repo, current, target).await?,
+    };
+
+    if args.check {
+        if args.json {
+            let body = serde_json::json!({
+                "current": info.current_version,
+                "latest": info.latest_version,
+                "update_available": info.update_available,
+                "install_method": method.as_str(),
+                "upgrade_command": method.upgrade_command(),
+                "release_url": info.release_url,
+            });
+            writeln_io(stdout, &encode_json(serde_json::to_string_pretty(&body))?)?;
+        } else if info.update_available {
+            writeln_io(
+                stdout,
+                &format!(
+                    "Update available: v{} -> v{} ({})\nUpgrade: {}",
+                    info.current_version,
+                    info.latest_version,
+                    info.release_url,
+                    method.upgrade_command()
+                ),
+            )?;
+        } else {
+            writeln_io(
+                stdout,
+                &format!("Fedelm v{} is up to date.", info.current_version),
+            )?;
+        }
+        return Ok(0);
+    }
+
+    if method.is_package_managed() && !args.force {
+        writeln_io(
+            stdout,
+            &format!(
+                "Fedelm is managed by {}. Upgrade with:\n  {}",
+                method.as_str(),
+                method.upgrade_command()
+            ),
+        )?;
+        return Ok(0);
+    }
+
+    if !info.update_available && args.version.is_none() && !args.force {
+        writeln_io(
+            stdout,
+            &format!("Fedelm v{} is already up to date.", info.current_version),
+        )?;
+        return Ok(0);
+    }
+
+    let (Some(archive_url), Some(checksum_url)) = (info.archive_url, info.checksum_url) else {
+        return Err(DomainError::Update(format!(
+            "release {} is missing archive or SHA-256 asset for target {target}",
+            info.version_tag
+        )));
+    };
+
+    if !args.yes && std::io::stdin().is_terminal() {
+        write!(
+            stdout,
+            "Download and install Fedelm v{} -> v{}? [y/N]: ",
+            info.current_version, info.latest_version
+        )
+        .map_err(|e| DomainError::Storage(e.to_string()))?;
+        stdout
+            .flush()
+            .map_err(|e| DomainError::Storage(e.to_string()))?;
+        let mut answer = String::new();
+        let _ = stdin.read_line(&mut answer);
+        if !matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
+            writeln_io(stdout, "Update cancelled.")?;
+            return Ok(0);
+        }
+    }
+
+    let parent = exe_path
+        .parent()
+        .ok_or_else(|| DomainError::Update("executable has no parent directory".to_owned()))?;
+    let temp_dir = parent.join(format!(".fedelm-update-{}", Uuid::new_v4()));
+    let extracted = updater
+        .download_and_extract_to_temp(&archive_url, &checksum_url, &info.plan, &temp_dir)
+        .await;
+    let extracted = match extracted {
+        Ok(bin) => bin,
+        Err(err) => {
+            let _ = std::fs::remove_dir_all(&temp_dir);
+            return Err(err);
+        }
+    };
+    let swap_res = app_infra::updater::replace_current_exe(&extracted);
+    let _ = std::fs::remove_dir_all(&temp_dir);
+    swap_res?;
+    writeln_io(
+        stdout,
+        &format!(
+            "Updated Fedelm v{} -> v{}",
+            info.current_version, info.latest_version
+        ),
+    )?;
+    Ok(0)
 }
 
 async fn handle_config_opensubtitles(

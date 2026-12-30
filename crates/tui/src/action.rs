@@ -68,6 +68,7 @@ pub enum Action {
     SubtitleSettingsSaved(Result<SubtitleSettings, DomainError>),
     OpenSubtitlesTested(Result<OpenSubtitlesStatus, DomainError>),
     SubtitlesAttached(Result<String, DomainError>),
+    UpdateChecked(Option<(String, String)>),
     Error(String),
 }
 
@@ -124,6 +125,7 @@ pub enum Effect {
     SaveSubtitleSettings,
     TestOpenSubtitles,
     AttachSubtitles,
+    CheckForUpdates,
     Quit,
 }
 

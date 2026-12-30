@@ -23,7 +23,7 @@ Sleep 700ms
 Down
 Sleep 700ms
 
-# 2. Spotlight Ctrl+K fuzzy palette
+# 2. Command Palette Ctrl+K fuzzy search
 Ctrl+K
 Sleep 600ms
 Type "theme"
@@ -47,7 +47,7 @@ Sleep 800ms
 Escape
 Sleep 600ms
 
-# 4. Downloads IDM Sparkline & Pause/Resume
+# 4. Downloads Parallel Sparkline & Pause/Resume
 Type "2"
 Sleep 2s
 Type "p"

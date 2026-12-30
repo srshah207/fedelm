@@ -270,6 +270,7 @@ pub struct CoreBackend {
     catalog: Arc<CatalogService>,
     downloads: Arc<DownloadManager>,
     subtitles: Option<Arc<SubtitleService>>,
+    update_store: Option<Arc<app_infra::sqlite_store::SqliteProviderStore>>,
 }
 
 impl CoreBackend {
@@ -328,7 +329,17 @@ impl CoreBackend {
             catalog,
             downloads,
             subtitles,
+            update_store: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_update_store(
+        mut self,
+        store: Arc<app_infra::sqlite_store::SqliteProviderStore>,
+    ) -> Self {
+        self.update_store = Some(store);
+        self
     }
 
     pub async fn startup_init(&self) -> Result<(), DomainError> {
@@ -586,6 +597,46 @@ impl AppBackend for CoreBackend {
         })?;
         svc.test_opensubtitles(api_key_override, username_override, password_override)
             .await
+    }
+
+    async fn check_for_updates(&self) -> Option<(String, String)> {
+        let store = self.update_store.as_ref()?;
+        let now = jiff::Timestamp::now();
+        let current = env!("CARGO_PKG_VERSION");
+        let exe = std::env::current_exe().ok()?;
+        let receipt = exe
+            .parent()
+            .is_some_and(|dir| dir.join("fedelm-receipt.json").exists());
+        let cmd = app_domain::update::detect_install_method(&exe, receipt)
+            .upgrade_command()
+            .to_owned();
+
+        if let Ok(Some(cached)) = store.load_update_check().await {
+            let age = now.duration_since(cached.last_checked_at);
+            if age.as_secs() < 86_400 {
+                let latest = cached.latest_version?;
+                return app_domain::update::is_newer_version(current, &latest)
+                    .ok()
+                    .filter(|&newer| newer)
+                    .map(|_| (latest, cmd));
+            }
+        }
+
+        let repo = std::env::var("FEDELM_UPDATE_REPO")
+            .unwrap_or_else(|_| app_domain::update::DEFAULT_UPDATE_REPO.to_owned());
+        let updater = app_infra::updater::ReleaseUpdater::new().ok()?;
+        let info = updater
+            .check_latest_release(&repo, current, app_domain::update::current_target_triple())
+            .await
+            .ok()?;
+        let _ = store
+            .save_update_check(&app_domain::update::UpdateCheckCache {
+                last_checked_at: now,
+                latest_version: Some(info.latest_version.clone()),
+                release_url: Some(info.release_url),
+            })
+            .await;
+        info.update_available.then_some((info.latest_version, cmd))
     }
 
     async fn attach_subtitles(

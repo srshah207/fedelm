@@ -20,10 +20,10 @@ expression: rendered
 │                      ││                                                                          ││                                      │
 │                      ││   ╭──────────────────────────────────────────────────────────────────╮   ││                                      │
 │                      ││   │                         Welcome to Fedelm                        │   ││                                      │
-│                      ││   │              Native macOS-style Stalker VOD browser,             │   ││                                      │
-│                      ││   │                 IDM downloader & subtitle studio.                │   ││                                      │
+│                      ││   │                  Three-pane Stalker VOD studio,                  │   ││                                      │
+│                      ││   │               parallel engine & subtitle archiver.               │   ││                                      │
 │                      ││   │                                                                  │   ││                                      │
-│                      ││   │  + Add Stalker Portal (n)   Spotlight (Ctrl+K)   Shortcuts (?)   │   ││                                      │
+│                      ││   │   + Add Stalker Portal (n)   Palette (Ctrl+K)   Shortcuts (?)    │   ││                                      │
 │                      ││   │                                                                  │   ││                                      │
 │                      ││   │                                                                  │   ││                                      │
 │                      ││   ╰──────────────────────────────────────────────────────────────────╯   ││                                      │
@@ -41,4 +41,4 @@ expression: rendered
 │                      ││ Showing 0 of 0 · Page 1                                                  ││                                      │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
  ○ Idle · 0 active downloads                                                                                                                
- Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Spotlight · ? Help
+ Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Palette · ? Help

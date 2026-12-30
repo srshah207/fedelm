@@ -117,7 +117,7 @@ fn compact_70x26_apple_dark() {
 #[test]
 fn wide_140x40_apple_light() {
     let mut state = seeded_state(ThemeMode::Light);
-    state.push_toast(ToastLevel::Success, "Switched to Apple Light theme");
+    state.push_toast(ToastLevel::Success, "Switched to Studio Light theme");
     let rendered = render_to_string(&mut state, 140, 40);
     insta::assert_snapshot!("wide_140x40_apple_light", rendered);
 }

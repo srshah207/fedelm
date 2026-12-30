@@ -41,4 +41,4 @@ expression: render_to_string(&mut state)
 │                      ││ + Add (n)   Edit (e)   Test (t)   Active (u)   Subs (S)   Delete (x)                                             │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ○ Idle · 0 active downloads                                                                                                                
- Tab Pane · 1-3 Tabs · Alt+T Theme · Ctrl+K Spotlight · ? Help · q Quit
+ Tab Pane · 1-3 Tabs · Alt+T Theme · Ctrl+K Palette · ? Help · q Quit

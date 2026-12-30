@@ -1,0 +1,19 @@
+name: Publish WinGet
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  winget:
+    name: Submit WinGet Package Update
+    if: ${{ secrets.WINGET_TOKEN != '' }}
+    runs-on: windows-latest
+    steps:
+      - name: Release to WinGet
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: srshah207.Fedelm
+          version: ${{ github.event.release.tag_name }}
+          installers-regex: '\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}

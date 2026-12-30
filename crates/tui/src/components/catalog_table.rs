@@ -280,17 +280,15 @@ fn render_welcome_card(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) 
         title_r,
     );
     frame.render_widget(
-        Paragraph::new(
-            "Native macOS-style Stalker VOD browser,\nIDM downloader & subtitle studio.",
-        )
-        .alignment(ratatui::layout::Alignment::Center)
-        .style(Style::new().fg(theme.text_secondary)),
+        Paragraph::new("Three-pane Stalker VOD studio,\nparallel engine & subtitle archiver.")
+            .alignment(ratatui::layout::Alignment::Center)
+            .style(Style::new().fg(theme.text_secondary)),
         sub_r,
     );
 
     let buttons = [
         (" + Add Stalker Portal (n) ", HitTarget::AddProvider, true),
-        (" Spotlight (Ctrl+K) ", HitTarget::SpotlightPill, false),
+        (" Palette (Ctrl+K) ", HitTarget::SpotlightPill, false),
         (" Shortcuts (?) ", HitTarget::OpenHelp, false),
     ];
     let total_w: u16 = buttons

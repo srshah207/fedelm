@@ -13,5 +13,6 @@ pub mod provider;
 pub mod selection;
 pub mod stalker_codec;
 pub mod subtitle;
+pub mod update;
 pub mod value_objects;
 pub mod vod;

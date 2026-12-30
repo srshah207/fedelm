@@ -12,7 +12,7 @@ use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 #[command(
     name = "fedelm",
     version,
-    about = "Apple-native Rust TUI and headless CLI for Stalker/Ministra IPTV VOD"
+    about = "Refined Rust terminal studio and headless CLI for Stalker/Ministra IPTV VOD"
 )]
 pub struct Cli {
     /// Store provider secrets in RAM only for this session instead of the OS vault.
@@ -28,6 +28,14 @@ pub struct Cli {
     /// Override the SQLite database file path.
     #[arg(long, global = true)]
     pub db_path: Option<PathBuf>,
+
+    #[arg(
+        long,
+        global = true,
+        env = "FEDELM_NO_UPDATE_CHECK",
+        help = "Disable background update checks in the TUI"
+    )]
+    pub no_update_check: bool,
 
     #[arg(
         short,
@@ -73,6 +81,30 @@ pub enum Commands {
     Config(ConfigArgs),
     /// Attach soft VLC-toggleable subtitles to existing local video files.
     Subtitles(SubtitlesArgs),
+    #[command(about = "Check for or install a SHA-256-verified Fedelm release update")]
+    Update(UpdateArgs),
+}
+
+#[allow(clippy::struct_excessive_bools)]
+#[derive(Debug, Args)]
+pub struct UpdateArgs {
+    #[arg(
+        long,
+        help = "Check for updates without downloading or modifying files"
+    )]
+    pub check: bool,
+    #[arg(long, help = "Install a specific release tag (for example v0.3.0)")]
+    pub version: Option<String>,
+    #[arg(
+        short = 'y',
+        long,
+        help = "Skip confirmation prompt before replacing the binary"
+    )]
+    pub yes: bool,
+    #[arg(long, help = "Update directly even if installed via a package manager")]
+    pub force: bool,
+    #[arg(long, help = "Emit update check status as JSON")]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]

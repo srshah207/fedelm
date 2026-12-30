@@ -41,7 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scenes: Vec<(&str, &str, u16, u16, bool, AppState)> = vec![
         (
             "hero-library-dark.svg",
-            "fedelm — Library (Apple Dark)",
+            "fedelm — Library (Studio Dark)",
             140,
             38,
             false,
@@ -49,14 +49,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ),
         (
             "hero-library-light.svg",
-            "fedelm — Library (Apple Light)",
+            "fedelm — Library (Studio Light)",
             140,
             38,
             true,
             hero_library_state(ThemeMode::Light),
         ),
         (
-            "downloads-idm-sparkline-dark.svg",
+            "downloads-parallel-sparkline-dark.svg",
             "fedelm — Downloads & Live Sparkline",
             140,
             36,
@@ -80,7 +80,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             test_connection_state(),
         ),
         (
-            "spotlight-and-subtitles-dark.svg",
+            "palette-and-subtitles-dark.svg",
             "fedelm — OpenSubtitles & Soft Subtitles",
             140,
             36,

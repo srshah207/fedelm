@@ -132,4 +132,10 @@ pub enum DomainError {
 
     #[error("subtitle provider error: {0}")]
     SubtitleProvider(String),
+
+    #[error("checksum mismatch: {0}")]
+    ChecksumMismatch(String),
+
+    #[error("update error: {0}")]
+    Update(String),
 }

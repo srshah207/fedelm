@@ -1,0 +1,37 @@
+name: Publish Scoop
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  scoop:
+    name: Update Scoop Manifest
+    if: ${{ secrets.SCOOP_TOKEN != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update bucket manifest
+        env:
+          SCOOP_TOKEN: ${{ secrets.SCOOP_TOKEN }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          VER="${TAG_NAME#v}"
+          HASH_FILE="fedelm-${TAG_NAME}-x86_64-pc-windows-msvc.zip.sha256"
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/${HASH_FILE}" -o /tmp/fedelm.sha256
+          SHA=$(awk '{print $1}' /tmp/fedelm.sha256)
+          jq --arg v "$VER" --arg h "$SHA" \
+            '.version = $v | .architecture["64bit"].url = "https://github.com/${{ github.repository }}/releases/download/v\($v)/fedelm-v\($v)-x86_64-pc-windows-msvc.zip" | .architecture["64bit"].hash = $h | .architecture["64bit"].extract_dir = "fedelm-v\($v)-x86_64-pc-windows-msvc"' \
+            packaging/scoop/fedelm.json > /tmp/fedelm-updated.json
+          git clone "https://x-access-token:${SCOOP_TOKEN}@github.com/${{ github.repository_owner }}/scoop-bucket.git" /tmp/bucket
+          mkdir -p /tmp/bucket/bucket
+          cp /tmp/fedelm-updated.json /tmp/bucket/bucket/fedelm.json
+          cd /tmp/bucket
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bucket/fedelm.json
+          git commit -m "fedelm ${VER}"
+          git push

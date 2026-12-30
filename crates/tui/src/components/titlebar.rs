@@ -11,6 +11,7 @@ use ratatui::Frame;
 
 use crate::state::{ActiveTab, AppState};
 
+#[allow(clippy::too_many_lines)]
 pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
     let theme = state.theme;
     let bar_bg = Style::new().bg(theme.sidebar_bg).fg(theme.text_primary);
@@ -76,7 +77,7 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
         }
     }
 
-    // Right-anchored Spotlight pill.
+    // Right-anchored Command Palette pill.
     let spot_label = if area.width >= 80 {
         " Ctrl+K Search "
     } else {
@@ -84,6 +85,7 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
     };
     let spot_w = u16::try_from(spot_label.chars().count()).unwrap_or(0);
     let spot_x = area.right().saturating_sub(spot_w.saturating_add(1));
+    let mut right_edge = spot_x;
     if spot_x > x {
         let spot_rect = Rect::new(spot_x, area.y, spot_w, 1);
         frame.render_widget(
@@ -91,6 +93,32 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
             spot_rect,
         );
         state.layout_map.register_spotlight_pill(spot_rect);
+    }
+
+    // Subtle update pill shown only when background 24h check detects a newer release.
+    if area.width >= 104 {
+        if let Some((latest, _)) = &state.available_update {
+            let label = format!(" ↑ v{latest} ");
+            let uw = u16::try_from(label.chars().count()).unwrap_or(0);
+            let ux = right_edge.saturating_sub(uw.saturating_add(1));
+            if ux > x {
+                let rect = Rect::new(ux, area.y, uw, 1);
+                frame.render_widget(
+                    Paragraph::new(Span::styled(
+                        label,
+                        Style::new()
+                            .fg(theme.success)
+                            .bg(theme.surface_subtle)
+                            .add_modifier(Modifier::BOLD),
+                    )),
+                    rect,
+                );
+                state
+                    .layout_map
+                    .register_click(rect, crate::layout_map::HitTarget::UpdatePill);
+                right_edge = ux;
+            }
+        }
     }
 
     // Centered segmented tab control.
@@ -107,7 +135,7 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
         .saturating_add(area.width.saturating_sub(total_tabs_w) / 2);
     let mut tab_x = ideal_start.max(x.saturating_add(2));
 
-    if tab_x.saturating_add(total_tabs_w) <= spot_x {
+    if tab_x.saturating_add(total_tabs_w) <= right_edge {
         for (label, tab) in labels {
             let text = format!(" {label} ");
             let w = u16::try_from(text.len()).unwrap_or(0);

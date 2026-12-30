@@ -20,6 +20,7 @@ mockall = { workspace = true, optional = true }
 percent-encoding.workspace = true
 sanitize-filename.workspace = true
 secrecy.workspace = true
+semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

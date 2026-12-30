@@ -1026,3 +1026,47 @@ impl SettingsStorePort for SqliteProviderStore {
         .await
     }
 }
+
+impl SqliteProviderStore {
+    pub async fn load_update_check(
+        &self,
+    ) -> Result<Option<app_domain::update::UpdateCheckCache>, DomainError> {
+        self.with_conn(|conn| {
+            let raw: Option<String> = match conn.query_row(
+                "SELECT value_json FROM app_settings WHERE key = ?1",
+                [app_domain::update::UPDATE_CHECK_CACHE_KEY],
+                |r| r.get(0),
+            ) {
+                Ok(v) => Some(v),
+                Err(rusqlite::Error::QueryReturnedNoRows) => None,
+                Err(e) => return Err(map_sqlite_err(e)),
+            };
+            match raw {
+                Some(json) => serde_json::from_str(&json).map(Some).map_err(|e| {
+                    DomainError::Storage(format!("invalid update_check cache JSON: {e}"))
+                }),
+                None => Ok(None),
+            }
+        })
+        .await
+    }
+
+    pub async fn save_update_check(
+        &self,
+        cache: &app_domain::update::UpdateCheckCache,
+    ) -> Result<(), DomainError> {
+        let json = serde_json::to_string(cache)
+            .map_err(|e| DomainError::Storage(format!("serialize update_check failed: {e}")))?;
+        let now = Timestamp::now().to_string();
+        self.with_conn(move |conn| {
+            conn.execute(
+                "INSERT INTO app_settings (key, value_json, updated_at) VALUES (?1, ?2, ?3) \
+                 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+                params![app_domain::update::UPDATE_CHECK_CACHE_KEY, json, now],
+            )
+            .map_err(map_sqlite_err)?;
+            Ok(())
+        })
+        .await
+    }
+}

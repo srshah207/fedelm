@@ -741,3 +741,35 @@ fn clap_accepts_prompt_flags_and_rejects_conflicting_opensubtitles_flags() {
         "expected TTY guidance in stderr, got: {stderr}"
     );
 }
+
+#[test]
+fn clap_accepts_update_and_no_update_check_flags() {
+    let chk = Cli::try_parse_from([
+        "fedelm",
+        "update",
+        "--check",
+        "--json",
+        "--version",
+        "v0.3.0",
+    ])
+    .expect("parse update");
+    assert!(chk.command.is_some());
+
+    let no_upd = Cli::try_parse_from(["fedelm", "--no-update-check"]).expect("parse flag");
+    assert!(no_upd.no_update_check);
+
+    let bin = env!("CARGO_BIN_EXE_fedelm");
+    let help = Command::new(bin)
+        .args(["update", "--help"])
+        .output()
+        .expect("run update --help");
+    assert!(help.status.success());
+    let text = String::from_utf8(help.stdout).expect("utf8");
+    assert!(!text.contains('`'), "no backticks in update --help");
+    for forbidden in ["IDM", "Apple-native", "macOS-style", "Finder-style"] {
+        assert!(
+            !text.contains(forbidden),
+            "forbidden brand string '{forbidden}' in update --help"
+        );
+    }
+}

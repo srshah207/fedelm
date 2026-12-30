@@ -22,11 +22,13 @@ gh repo edit srshah207/fedelm \
 
 ## 4. Release & Package-Manager Runbook (`v0.2.1`)
 
-1. Optional repository secrets (**Settings -> Secrets and variables -> Actions**):
-  - `HOMEBREW_TAP_TOKEN` — PAT with `repo` access to `srshah207/homebrew-tap` (also set `tap = "srshah207/homebrew-tap"` in `dist-workspace.toml` once the tap repo exists).
-  - `SCOOP_TOKEN` — PAT with `repo` access to `srshah207/scoop-bucket` for `.github/workflows/publish-scoop.yml`.
-  - `WINGET_TOKEN` — PAT with `public_repo` scope for `.github/workflows/publish-winget.yml` (skipped automatically when unset).
-2. Cut and push the release tag:
+Optional repository secrets (**Settings -> Secrets and variables -> Actions**):
+
+- `HOMEBREW_TAP_TOKEN` — PAT with `repo` access to `srshah207/homebrew-tap` (also set `tap = "srshah207/homebrew-tap"` in `dist-workspace.toml` once the tap repo exists).
+- `SCOOP_TOKEN` — PAT with `repo` access to `srshah207/scoop-bucket` for `.github/workflows/publish-scoop.yml`.
+- `WINGET_TOKEN` — PAT with `public_repo` scope for `.github/workflows/publish-winget.yml` (skipped automatically when unset).
+
+Cut and push the release tag:
 
 ```bash
 git tag v0.2.1

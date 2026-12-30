@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 ## [0.2.1] — 2026-12-29
 
 ### Added
+
 - Embedded multi-resolution Win32 icon (`assets/fedelm.ico`, 16/32/48/256 px) and `VERSIONINFO` metadata (`ProductName`, `FileDescription`, `ProductVersion`, `FileVersion`) via `winresource`.
 - Enterprise Windows PowerShell installer (`irm ... | iex`): preserves `REG_EXPAND_SZ` user `PATH`, updates live session `$env:Path`, broadcasts `WM_SETTINGCHANGE`, registers `App Paths\fedelm.exe` (`Win+R -> fedelm`), and registers Windows Settings -> Installed Apps.
 - Hardened POSIX installer (`fedelm-installer.sh`) with idempotent shell profile management (`zsh`/`bash`/`profile`/`fish`) and `/usr/local/bin` symlink support.
@@ -13,22 +14,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 - Native per-user WiX Windows `.msi` installer (`packaging/msi/fedelm.wxs`) published alongside archives, checksums, and script installers on every `v*` tag.
 
 ### Changed
+
 - Bumped workspace version to `0.2.1` and standardized single-line `irm ... | iex` installation docs without `--demo` clutter (`--demo` remains available internally as a hidden flag).
 
 ## [Unreleased] — Brand Polish, Auto-Updater & Release Automation (Slice 9)
 
 ### Added
+
 - Install-source-aware auto-updater (`fedelm update [--check] [--version <TAG>] [--yes] [--force] [--json]`) with SemVer comparison, HTTPS GitHub host validation, SHA-256 verification before extraction, traversal-safe unpacking, and atomic `self-replace` swap.
 - Non-blocking 24h-cached TUI update check (`--no-update-check` / `FEDELM_NO_UPDATE_CHECK=1`, disabled in `--demo` and `TestBackend`) rendering a subtle clickable `↑ vX.Y.Z` titlebar pill.
 - Automated cross-OS release packaging (`dist-workspace.toml` pinned to `cargo-dist 0.34.0`, `.github/release.yml`, 5-target release workflow, `[package.metadata.binstall]`, Scoop manifest & workflow, and WinGet release workflow).
 - Automated brand-purge guard test covering `README.md`, `docs/GITHUB-LAUNCH-KIT.md`, and `assets/**/*.svg`.
 
 ### Changed
+
 - Renamed theme/palette labels to original terminology (`Studio Dark` / `Studio Light`, `Command Palette (Ctrl+K)`, `Multi-stream parallel engine`, `Three-pane spatial workspace`) and regenerated all SVG brand & screenshot assets.
 
 ## [0.2.0] — 2026-12-29
 
 ### Added
+
 - Live 60-sample rolling bandwidth `Sparkline` with current/peak throughput readout in `DownloadsView`.
 - Shimmer skeleton loaders for initial `Library` catalog and `Inspector` loading states plus first-run Welcome Card (`Welcome to Fedelm`).
 - `fedelm --demo` offline interactive sandbox (`DemoBackend`) with 2 demo portals, 12 curated sample titles, simulated parallel downloads + adaptive `429` step-down, 5-stage diagnostics, and OpenSubtitles quota preview.
@@ -41,6 +46,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 - Pure-Rust macOS-framed SVG screenshot exporter (`cargo run -p app-tui --example render_screenshots`) and Charmbracelet VHS v2 script `docs/demo.tape`.
 
 ### Fixed
+
 - Vault rollback on `update_provider` SQLite failure so keychain and DB never diverge.
 - Eliminated UI-thread poster double-decode via pre-decoded `Arc<DynamicImage>`.
 - Cleaned stale `seg_*.ts` files on invalidated HLS restart.
@@ -50,6 +56,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 ## [0.1.0] — 2026-12-29
 
 ### Added
+
 - Hexagonal Cargo workspace (`app-domain`, `app-infra`, `app-core`, `app-tui`, `app-cli`) with `#![forbid(unsafe_code)]` and `unwrap_used = "deny"`.
 - Full Stalker/Ministra device-identity profiles (`MAG250`–`MAG524` + custom), 6-key OS Keyring vault, dynamic `StalkerHttpAdapter`, and 3-tab Preferences modal.
 - Multi-stream parallel Range/HLS downloader with single-request `GET` + `Range: bytes=0-4095` probe, zero-copy bounded-channel writer actor, and AIMD `429`/`456`/`458`/`503`/`509` step-down.

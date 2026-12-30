@@ -179,15 +179,15 @@ fn cleanup_os_integration(bin_dir: &Path) {
     let dir_str = bin_dir.to_string_lossy().replace('\'', "''");
     let script = format!(
         "$target = '{dir_str}'.TrimEnd('\\'); \
-         $ek = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true); \
-         if ($null -ne $ek) {{ \
-           $raw = [string]$ek.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); \
-           $parts = @($raw -split ';' | Where-Object {{ $_ -ne '' -and -not $_.TrimEnd('\\').Equals($target, [System.StringComparison]::OrdinalIgnoreCase) }}); \
-           $ek.SetValue('Path', ($parts -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString); \
-           $ek.Dispose(); \
-         }} \
-         [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\fedelm.exe', $false); \
-         [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Fedelm', $false);"
+        $ek = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true); \
+        if ($null -ne $ek) {{ \
+            $raw = [string]$ek.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); \
+            $parts = @($raw -split ';' | Where-Object {{ $_ -ne '' -and -not $_.TrimEnd('\\').Equals($target, [System.StringComparison]::OrdinalIgnoreCase) }}); \
+            $ek.SetValue('Path', ($parts -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString); \
+            $ek.Dispose(); \
+        }} \
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\fedelm.exe', $false); \
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Fedelm', $false);"
     );
     let _ = std::process::Command::new("powershell")
         .args(["-NoProfile", "-NonInteractive", "-Command", &script])

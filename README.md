@@ -77,7 +77,7 @@ Package-manager automation manifests are included for Homebrew, WinGet, and Scoo
 ## Why Fedelm?
 
 | Capability | Fedelm (`v0.2.1`) | Typical Python / CLI Stalker Scripts |
-|---|---|---|
+| --- | --- | --- |
 | **Workspace UX** | Three-pane spatial workspace, full mouse support, Command Palette (`Ctrl+K`), Studio Dark/Light themes, shimmer skeletons | Flags only; stalls on large catalogs |
 | **Parallel Engine** | Up to 16 work-stealing byte streams, zero-copy offset writer actor, adaptive `429`/`456`/`458` step-down, live `Sparkline` | Sequential streams or fixed batches |
 | **Crash-Proof Resume** | Cross-process SQLite `ResumeSpec`, `first_4096_sha1` Direct Range validation, atomic `hls_checkpoint.json` | Restarts from `0%` after crash/close |
@@ -131,7 +131,7 @@ If installed via Homebrew, WinGet, Scoop, or Cargo, `fedelm update` and `fedelm 
 ## TUI Shortcuts
 
 | Scope | Keys | Action |
-|---|---|---|
+| --- | --- | --- |
 | **Global** | `1` / `2` / `3` | Library, Downloads, Providers tabs |
 | **Global** | `Tab` / `Shift+Tab` | Cycle pane focus (Sidebar / Main / Inspector) |
 | **Global** | `Ctrl+K` / `Alt+T` / `?` / `q` | Command Palette, Studio Dark/Light theme, Help, Quit |

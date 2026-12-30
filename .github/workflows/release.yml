@@ -78,7 +78,11 @@ jobs:
 
           dotnet tool install --global wix --version 5.0.2
           $msiName = "fedelm-${{ matrix.target }}.msi"
-          wix build packaging/msi/fedelm.wxs -d "Version=$ver" -d "ExePath=$exe" -d "IconPath=assets/fedelm.ico" -o "dist/$msiName"
+          wix build packaging/msi/fedelm.wxs `
+            -d "Version=$ver" `
+            -d "ExePath=$exe" `
+            -d "IconPath=assets/fedelm.ico" `
+            -o "dist/$msiName"
           $msiHash = (Get-FileHash -Path "dist/$msiName" -Algorithm SHA256).Hash.ToLower()
           "$msiHash  $msiName" | Out-File -Encoding ascii "dist/$msiName.sha256"
 

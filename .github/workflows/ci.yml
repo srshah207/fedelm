@@ -23,9 +23,15 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Install Linux keyring build deps
+      - name: Install Linux keyring build deps and ffmpeg
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev ffmpeg
+      - name: Install ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg --no-progress -y
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy

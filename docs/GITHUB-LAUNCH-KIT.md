@@ -73,6 +73,7 @@ Add under **Media & Entertainment** (alphabetical order):
 > ```
 >
 > **Engineering highlights:**
+>
 > - **Hexagonal workspace** (`app-domain`, `app-infra`, `app-core`, `app-tui`, `app-cli`) with `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and comprehensive TDD coverage (`rstest`, `proptest`, `wiremock`, `insta`, real `ffmpeg`/`ffprobe`).
 > - **Ratatui 0.30 Studio UI:** Three-pane spatial workspace, full mouse `LayoutMap`, `Ctrl+K` Command Palette, Studio Dark/Light/`NO_COLOR` themes, shimmer skeletons, and a live 60-sample bandwidth `Sparkline`.
 > - **Multi-stream parallel engine:** Single `GET` + `Range: bytes=0-4095` probe (avoids burning one-time `HEAD` tokens), dynamic work-stealing byte chunks, bounded-channel single-writer offset actor (zero double-disk merge), and AIMD `429`/`456`/`458` step-down.
@@ -96,6 +97,7 @@ Add under **Media & Entertainment** (alphabetical order):
 > Fedelm (`v0.2.0`, MIT/Apache-2.0) is a single ~12.5 MiB stripped Rust binary combining a three-pane terminal studio (`ratatui 0.30`) and a headless `clap` CLI. Try it immediately with `fedelm --demo` — zero portal URL, database, or keyring touched.
 >
 > Favorite engineering details:
+>
 > 1. **Single-request Range probe + zero-copy offset writer actor** (no double-disk chunk merge and no wasted `HEAD` token).
 > 2. **AIMD concurrency step-down** on HTTP `429`/`456`/`458` paired with a live 60-sample `Sparkline` and 32-slot chunk bar.
 > 3. **Crash-proof Pause/Resume** using `total_bytes + first_4096_sha1` when IPTV mirrors omit or rotate `ETag`s.

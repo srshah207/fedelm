@@ -1,0 +1,30 @@
+name: Feature Request
+description: Suggest an improvement to Fedelm TUI, downloader, subtitles, or CLI
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Gap
+      description: What are you trying to accomplish?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the ideal UX in the TUI or headless CLI.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - TUI / UX
+        - Downloader / Pause-Resume
+        - Stalker Device Identity / Diagnostics
+        - Subtitles / OpenSubtitles
+        - Headless CLI
+        - Packaging / Cross-OS

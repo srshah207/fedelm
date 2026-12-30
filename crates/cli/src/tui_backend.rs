@@ -1,0 +1,625 @@
+//! WHAT: Live `AppBackend` implementation bridging `app-tui` to `app-core` and `app-infra`.
+//! WHY:  Caches per-provider portal adapters keyed by `updated_at` and runs crash recovery once.
+//! FLOW: `Effect` -> `CoreBackend` -> `ProviderService` / `PortalResolverPort` / `DownloadManager`.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+
+use app_core::catalog_service::CatalogService;
+use app_core::connection_tester::{ConnectionTester, TestTarget};
+use app_core::download_manager::DownloadManager;
+use app_core::provider_service::ProviderService;
+use app_core::subtitle_service::{SubtitleService, SubtitleVideoMeta};
+use app_domain::chunk_planner::ParallelDownloadConfig;
+use app_domain::device_profile::SecretPatch;
+use app_domain::download::{
+    DownloadEvent, DownloadJobRecord, DownloadProgress, DownloadRequest, DownloadedMedia,
+    FfmpegCapabilities,
+};
+use app_domain::error::DomainError;
+use app_domain::ports::{
+    DownloadHistoryStorePort, HandshakeInfo, MediaDownloaderPort, MuxerPort, PortalResolverPort,
+    ProfileOutcome, ProviderPatch, StalkerPortalPort,
+};
+use app_domain::provider::{
+    ConnectionReport, DiagnosticStepUpdate, ProviderDraft, ProviderProfile,
+};
+use app_domain::subtitle::{
+    format_subtitle_summary, OpenSubtitlesStatus, OutputContainer, SubtitleLanguage,
+    SubtitleSettings,
+};
+use app_domain::value_objects::{MediaUrl, QualityHeight};
+use app_domain::vod::{CatalogPage, CatalogQuery, Category, Episode, MediaFile, Season, VodItem};
+use app_infra::media_downloader::{
+    build_media_clients, build_media_clients_with_headers, is_loopback_host,
+    ParallelMediaDownloader,
+};
+use app_infra::stalker_http::StalkerHttpAdapter;
+use app_tui::backend::AppBackend;
+use async_trait::async_trait;
+use futures::StreamExt;
+use reqwest::Client;
+use secrecy::SecretString;
+use tokio::sync::{broadcast, mpsc, RwLock};
+use tokio_util::sync::CancellationToken;
+use tracing::{debug, info};
+use uuid::Uuid;
+
+const MAX_POSTER_BYTES: usize = 4 * 1024 * 1024;
+const POSTER_TIMEOUT: Duration = Duration::from_secs(10);
+
+struct ProviderSession {
+    updated_at: String,
+    portal: Arc<StalkerHttpAdapter>,
+    media_client: Client,
+    loopback_media_client: Client,
+    downloader: Arc<ParallelMediaDownloader>,
+}
+
+type SessionCache = Arc<RwLock<HashMap<Uuid, Arc<ProviderSession>>>>;
+type ActiveIdSlot = Arc<RwLock<Option<Uuid>>>;
+
+/// Resolves per-provider portal adapters without breaking active jobs on provider switches.
+pub struct ServicePortalResolver {
+    providers: Arc<ProviderService>,
+    cache: SessionCache,
+}
+
+impl ServicePortalResolver {
+    #[must_use]
+    pub fn fresh(providers: Arc<ProviderService>) -> Self {
+        Self {
+            providers,
+            cache: Arc::new(RwLock::new(HashMap::new())),
+        }
+    }
+
+    fn with_cache(providers: Arc<ProviderService>, cache: SessionCache) -> Self {
+        Self { providers, cache }
+    }
+
+    async fn resolve_session(
+        &self,
+        provider_id: Uuid,
+    ) -> Result<Arc<ProviderSession>, DomainError> {
+        let profile = self.providers.get_provider(provider_id).await?;
+        let version_key = profile.updated_at.to_string();
+        if let Some(existing) = self.cache.read().await.get(&provider_id).cloned() {
+            if existing.updated_at == version_key {
+                return Ok(existing);
+            }
+        }
+        let (profile, mac, _password, device_secrets) =
+            self.providers.load_runtime_credentials(provider_id).await?;
+        let dp = &profile.device_profile;
+        let portal = Arc::new(StalkerHttpAdapter::with_identity(
+            profile.portal_url.clone(),
+            mac,
+            dp.clone(),
+            device_secrets,
+        )?);
+        let (media_client, loopback_media_client) = build_media_clients_with_headers(
+            dp.effective_media_user_agent(),
+            dp.media_referer.as_ref(),
+        )?;
+        let downloader = Arc::new(ParallelMediaDownloader::new(
+            media_client.clone(),
+            loopback_media_client.clone(),
+        ));
+        let session = Arc::new(ProviderSession {
+            updated_at: profile.updated_at.to_string(),
+            portal,
+            media_client,
+            loopback_media_client,
+            downloader,
+        });
+        self.cache
+            .write()
+            .await
+            .insert(provider_id, Arc::clone(&session));
+        info!(provider_id = %profile.id, preset = dp.preset.as_str(), "provider session cached");
+        Ok(session)
+    }
+}
+
+#[async_trait]
+impl PortalResolverPort for ServicePortalResolver {
+    async fn resolve_portal(
+        &self,
+        provider_id: Uuid,
+    ) -> Result<Arc<dyn StalkerPortalPort>, DomainError> {
+        Ok(self.resolve_session(provider_id).await?.portal.clone())
+    }
+}
+
+struct ActivePortal(Arc<ServicePortalResolver>, ActiveIdSlot);
+
+impl ActivePortal {
+    async fn current(&self) -> Result<Arc<StalkerHttpAdapter>, DomainError> {
+        let id = self.1.read().await.ok_or_else(|| {
+            DomainError::ProviderNotFound("no active provider selected".to_owned())
+        })?;
+        Ok(self.0.resolve_session(id).await?.portal.clone())
+    }
+}
+
+#[async_trait]
+impl StalkerPortalPort for ActivePortal {
+    async fn probe_reachability(&self) -> Result<(), DomainError> {
+        self.current().await?.probe_reachability().await
+    }
+    async fn handshake(&self) -> Result<HandshakeInfo, DomainError> {
+        self.current().await?.handshake().await
+    }
+    async fn verify_profile(
+        &self,
+        username: Option<String>,
+        password: Option<SecretString>,
+    ) -> Result<ProfileOutcome, DomainError> {
+        self.current()
+            .await?
+            .verify_profile(username, password)
+            .await
+    }
+    async fn list_categories(&self) -> Result<Vec<Category>, DomainError> {
+        self.current().await?.list_categories().await
+    }
+    async fn get_catalog_page(&self, query: CatalogQuery) -> Result<CatalogPage, DomainError> {
+        self.current().await?.get_catalog_page(query).await
+    }
+    async fn list_seasons(&self, vod_id: String) -> Result<Vec<Season>, DomainError> {
+        self.current().await?.list_seasons(vod_id).await
+    }
+    async fn list_episodes(
+        &self,
+        video_id: String,
+        season_id: String,
+    ) -> Result<Vec<Episode>, DomainError> {
+        self.current()
+            .await?
+            .list_episodes(video_id, season_id)
+            .await
+    }
+    async fn list_files(
+        &self,
+        video_id: String,
+        season_id: String,
+        episode_id: String,
+    ) -> Result<Vec<MediaFile>, DomainError> {
+        self.current()
+            .await?
+            .list_files(video_id, season_id, episode_id)
+            .await
+    }
+    async fn create_link(
+        &self,
+        source: MediaFile,
+        episode_number: u32,
+    ) -> Result<MediaUrl, DomainError> {
+        self.current()
+            .await?
+            .create_link(source, episode_number)
+            .await
+    }
+}
+
+struct ActiveDownloader(Arc<ServicePortalResolver>, ActiveIdSlot);
+
+impl ActiveDownloader {
+    async fn current(&self) -> Result<Arc<ParallelMediaDownloader>, DomainError> {
+        let id = self.1.read().await.ok_or_else(|| {
+            DomainError::ProviderNotFound("no active provider selected".to_owned())
+        })?;
+        Ok(self.0.resolve_session(id).await?.downloader.clone())
+    }
+}
+
+#[async_trait]
+impl MediaDownloaderPort for ActiveDownloader {
+    async fn probe_hls_duration(
+        &self,
+        url: &MediaUrl,
+        quality: QualityHeight,
+        cancel: CancellationToken,
+    ) -> Result<Option<f64>, DomainError> {
+        self.current()
+            .await?
+            .probe_hls_duration(url, quality, cancel)
+            .await
+    }
+
+    async fn download_to_raw(
+        &self,
+        url: &MediaUrl,
+        raw_dest: &Path,
+        quality: QualityHeight,
+        config: ParallelDownloadConfig,
+        job_id: Uuid,
+        progress_tx: mpsc::Sender<DownloadProgress>,
+        cancel: CancellationToken,
+    ) -> Result<DownloadedMedia, DomainError> {
+        self.current()
+            .await?
+            .download_to_raw(url, raw_dest, quality, config, job_id, progress_tx, cancel)
+            .await
+    }
+}
+
+/// Builds a fresh `StalkerHttpAdapter` with complete per-provider device identity.
+pub fn build_portal_adapter(
+    draft: &ProviderDraft,
+) -> Result<Arc<dyn StalkerPortalPort>, DomainError> {
+    let adapter = StalkerHttpAdapter::with_identity(
+        draft.portal_url.clone(),
+        draft.mac.clone(),
+        draft.device_profile.clone(),
+        draft.device_secrets.clone(),
+    )?;
+    Ok(Arc::new(adapter))
+}
+
+pub struct CoreBackend {
+    providers: Arc<ProviderService>,
+    tester: Arc<ConnectionTester>,
+    muxer: Arc<dyn MuxerPort>,
+    cache: SessionCache,
+    active_id: ActiveIdSlot,
+    resolver: Arc<ServicePortalResolver>,
+    catalog: Arc<CatalogService>,
+    downloads: Arc<DownloadManager>,
+    subtitles: Option<Arc<SubtitleService>>,
+}
+
+impl CoreBackend {
+    #[must_use]
+    pub fn new(
+        providers: Arc<ProviderService>,
+        tester: Arc<ConnectionTester>,
+        history: Arc<dyn DownloadHistoryStorePort>,
+        muxer: Arc<dyn MuxerPort>,
+        max_concurrent_jobs: usize,
+    ) -> Self {
+        Self::with_subtitle_service(providers, tester, history, muxer, max_concurrent_jobs, None)
+    }
+
+    #[must_use]
+    pub fn with_subtitle_service(
+        providers: Arc<ProviderService>,
+        tester: Arc<ConnectionTester>,
+        history: Arc<dyn DownloadHistoryStorePort>,
+        muxer: Arc<dyn MuxerPort>,
+        max_concurrent_jobs: usize,
+        subtitles: Option<Arc<SubtitleService>>,
+    ) -> Self {
+        let cache: SessionCache = Arc::new(RwLock::new(HashMap::new()));
+        let active_id: ActiveIdSlot = Arc::new(RwLock::new(None));
+        let resolver = Arc::new(ServicePortalResolver::with_cache(
+            Arc::clone(&providers),
+            Arc::clone(&cache),
+        ));
+        let portal: Arc<dyn StalkerPortalPort> =
+            Arc::new(ActivePortal(Arc::clone(&resolver), Arc::clone(&active_id)));
+        let downloader: Arc<dyn MediaDownloaderPort> = Arc::new(ActiveDownloader(
+            Arc::clone(&resolver),
+            Arc::clone(&active_id),
+        ));
+        let catalog = Arc::new(CatalogService::new(Arc::clone(&portal)));
+        let mut manager = DownloadManager::new(
+            portal,
+            downloader,
+            Arc::clone(&muxer),
+            history,
+            max_concurrent_jobs,
+        )
+        .with_portal_resolver(resolver.clone());
+        if let Some(sub) = &subtitles {
+            manager = manager.with_subtitle_service(Arc::clone(sub));
+        }
+        let downloads = Arc::new(manager);
+        Self {
+            providers,
+            tester,
+            muxer,
+            cache,
+            active_id,
+            resolver,
+            catalog,
+            downloads,
+            subtitles,
+        }
+    }
+
+    pub async fn startup_init(&self) -> Result<(), DomainError> {
+        let recovered = self.downloads.recover_interrupted_jobs().await?;
+        if recovered > 0 {
+            info!(recovered, "marked interrupted downloads paused for resume");
+        }
+        self.refresh_active_session().await
+    }
+
+    pub async fn refresh_active_session(&self) -> Result<(), DomainError> {
+        let list = self.providers.list_providers().await?;
+        let active = list.into_iter().find(|p| p.is_active).map(|p| p.id);
+        *self.active_id.write().await = active;
+        if let Some(id) = active {
+            let _ = self.resolver.resolve_session(id).await?;
+        }
+        Ok(())
+    }
+
+    async fn poster_client_for(&self, url: &MediaUrl) -> Result<Client, DomainError> {
+        if let Some(id) = *self.active_id.read().await {
+            if let Ok(sess) = self.resolver.resolve_session(id).await {
+                return Ok(if is_loopback_host(url) {
+                    sess.loopback_media_client.clone()
+                } else {
+                    sess.media_client.clone()
+                });
+            }
+        }
+        let (std_client, loopback_client) = build_media_clients()?;
+        Ok(if is_loopback_host(url) {
+            loopback_client
+        } else {
+            std_client
+        })
+    }
+}
+
+#[async_trait]
+impl AppBackend for CoreBackend {
+    async fn load_providers(&self) -> Result<Vec<ProviderProfile>, DomainError> {
+        let list = self.providers.list_providers().await?;
+        if self.active_id.read().await.is_none() && list.iter().any(|p| p.is_active) {
+            self.refresh_active_session().await?;
+        }
+        Ok(list)
+    }
+
+    async fn create_provider(&self, draft: ProviderDraft) -> Result<ProviderProfile, DomainError> {
+        let created = self.providers.add_provider(draft).await?;
+        if created.is_active {
+            self.refresh_active_session().await?;
+        }
+        Ok(created)
+    }
+
+    async fn update_provider(
+        &self,
+        id: Uuid,
+        patch: ProviderPatch,
+    ) -> Result<ProviderProfile, DomainError> {
+        let updated = self.providers.update_provider(id, patch).await?;
+        self.cache.write().await.remove(&id);
+        if updated.is_active {
+            self.refresh_active_session().await?;
+        }
+        Ok(updated)
+    }
+
+    async fn delete_provider(&self, id: Uuid) -> Result<(), DomainError> {
+        self.providers.delete_provider(id).await?;
+        self.cache.write().await.remove(&id);
+        if *self.active_id.read().await == Some(id) {
+            self.refresh_active_session().await?;
+        }
+        Ok(())
+    }
+
+    async fn activate_provider(&self, id: Uuid) -> Result<(), DomainError> {
+        self.providers.set_active_provider(id).await?;
+        self.refresh_active_session().await
+    }
+
+    async fn test_connection(
+        &self,
+        provider_id: Option<Uuid>,
+        draft: ProviderDraft,
+        progress_tx: mpsc::Sender<DiagnosticStepUpdate>,
+        cancel: CancellationToken,
+    ) -> Result<ConnectionReport, DomainError> {
+        self.tester
+            .run(TestTarget { provider_id, draft }, progress_tx, cancel)
+            .await
+    }
+
+    async fn test_saved_provider(
+        &self,
+        provider_id: Uuid,
+        patch_override: Option<ProviderPatch>,
+        progress_tx: mpsc::Sender<DiagnosticStepUpdate>,
+        cancel: CancellationToken,
+    ) -> Result<ConnectionReport, DomainError> {
+        let draft = self
+            .providers
+            .build_test_draft(provider_id, patch_override)
+            .await?;
+        self.tester
+            .run(
+                TestTarget {
+                    provider_id: Some(provider_id),
+                    draft,
+                },
+                progress_tx,
+                cancel,
+            )
+            .await
+    }
+
+    async fn load_categories(&self) -> Result<Vec<Category>, DomainError> {
+        self.catalog.list_categories().await
+    }
+
+    async fn load_catalog_page(&self, query: CatalogQuery) -> Result<CatalogPage, DomainError> {
+        self.catalog.browse(query).await
+    }
+
+    async fn load_seasons(&self, vod: VodItem) -> Result<Vec<Season>, DomainError> {
+        self.catalog.list_seasons(&vod).await
+    }
+
+    async fn load_episodes(
+        &self,
+        vod: VodItem,
+        season: Season,
+    ) -> Result<Vec<Episode>, DomainError> {
+        self.catalog.list_episodes(&vod, &season).await
+    }
+
+    async fn load_files(
+        &self,
+        season: Season,
+        episode: Episode,
+    ) -> Result<Vec<MediaFile>, DomainError> {
+        self.catalog.list_files(&season, &episode).await
+    }
+
+    async fn fetch_poster_bytes(&self, url: MediaUrl) -> Result<Vec<u8>, DomainError> {
+        debug!("fetching poster bytes");
+        let client = self.poster_client_for(&url).await?;
+        let resp = client
+            .get(url.as_str())
+            .timeout(POSTER_TIMEOUT)
+            .send()
+            .await
+            .map_err(|e| DomainError::Network(e.to_string()))?;
+        if !resp.status().is_success() {
+            return Err(DomainError::Network(format!(
+                "poster HTTP {}",
+                resp.status().as_u16()
+            )));
+        }
+        if let Some(len) = resp.content_length() {
+            if usize::try_from(len).is_ok_and(|n| n > MAX_POSTER_BYTES) {
+                return Err(DomainError::ResponseTooLarge {
+                    limit_bytes: MAX_POSTER_BYTES as u64,
+                });
+            }
+        }
+        let mut buf = Vec::new();
+        let mut stream = resp.bytes_stream();
+        while let Some(chunk) = stream.next().await {
+            let bytes = chunk.map_err(|e| DomainError::Network(e.to_string()))?;
+            if buf.len().saturating_add(bytes.len()) > MAX_POSTER_BYTES {
+                return Err(DomainError::ResponseTooLarge {
+                    limit_bytes: MAX_POSTER_BYTES as u64,
+                });
+            }
+            buf.extend_from_slice(&bytes);
+        }
+        Ok(buf)
+    }
+
+    async fn check_ffmpeg(&self) -> FfmpegCapabilities {
+        self.muxer.probe_binaries().await
+    }
+
+    fn subscribe_downloads(&self) -> broadcast::Receiver<DownloadEvent> {
+        self.downloads.subscribe()
+    }
+
+    async fn list_downloads(&self) -> Result<Vec<DownloadJobRecord>, DomainError> {
+        self.downloads.list_history(None, 200).await
+    }
+
+    async fn enqueue_downloads(
+        &self,
+        requests: Vec<DownloadRequest>,
+    ) -> Result<Vec<DownloadJobRecord>, DomainError> {
+        let mut created = Vec::with_capacity(requests.len());
+        for req in requests {
+            created.push(self.downloads.enqueue(req).await?);
+        }
+        Ok(created)
+    }
+
+    async fn cancel_download(&self, job_id: Uuid, discard: bool) -> Result<(), DomainError> {
+        self.downloads.cancel(job_id, discard).await
+    }
+
+    async fn pause_download(&self, job_id: Uuid) -> Result<(), DomainError> {
+        self.downloads.pause(job_id).await
+    }
+
+    async fn pause_all_downloads(&self) -> usize {
+        self.downloads.pause_all().await
+    }
+
+    async fn resume_download(&self, job_id: Uuid) -> Result<DownloadJobRecord, DomainError> {
+        self.downloads.resume(job_id).await
+    }
+
+    async fn clear_completed_downloads(&self) -> Result<u64, DomainError> {
+        self.downloads.clear_completed(None).await
+    }
+
+    async fn load_subtitle_settings(&self) -> Result<SubtitleSettings, DomainError> {
+        match &self.subtitles {
+            Some(svc) => svc.load_settings().await,
+            None => Ok(SubtitleSettings::default()),
+        }
+    }
+
+    async fn save_subtitle_settings(
+        &self,
+        settings: SubtitleSettings,
+        api_key_patch: SecretPatch,
+        password_patch: SecretPatch,
+    ) -> Result<SubtitleSettings, DomainError> {
+        let svc = self.subtitles.as_ref().ok_or_else(|| {
+            DomainError::SubtitleProvider("subtitle service unavailable".to_owned())
+        })?;
+        svc.save_settings(&settings, api_key_patch, password_patch)
+            .await
+    }
+
+    async fn test_opensubtitles(
+        &self,
+        api_key_override: Option<SecretString>,
+        username_override: Option<String>,
+        password_override: Option<SecretString>,
+    ) -> Result<OpenSubtitlesStatus, DomainError> {
+        let svc = self.subtitles.as_ref().ok_or_else(|| {
+            DomainError::SubtitleProvider("subtitle service unavailable".to_owned())
+        })?;
+        svc.test_opensubtitles(api_key_override, username_override, password_override)
+            .await
+    }
+
+    async fn attach_subtitles(
+        &self,
+        video_path: std::path::PathBuf,
+        title: String,
+        year: Option<u16>,
+        season_number: Option<u32>,
+        episode_number: Option<u32>,
+        imdb_id: Option<String>,
+        tmdb_id: Option<u64>,
+        languages: Vec<SubtitleLanguage>,
+        container: OutputContainer,
+    ) -> Result<String, DomainError> {
+        let meta = SubtitleVideoMeta {
+            title,
+            year,
+            is_episode: season_number.is_some() && episode_number.is_some(),
+            season_number,
+            episode_number,
+            imdb_id,
+            tmdb_id,
+        };
+        let (verified, _warnings) = self
+            .downloads
+            .attach_subtitles_to_existing(
+                &video_path,
+                meta,
+                languages,
+                0,
+                Some(container),
+                CancellationToken::new(),
+            )
+            .await?;
+        Ok(format_subtitle_summary(&verified.subtitles).unwrap_or_else(|| "embedded".to_owned()))
+    }
+}

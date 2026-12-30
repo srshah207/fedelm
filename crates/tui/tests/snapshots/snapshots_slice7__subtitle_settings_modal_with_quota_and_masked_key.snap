@@ -1,0 +1,44 @@
+---
+source: crates/tui/tests/snapshots_slice7.rs
+expression: rendered
+---
+ ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
+╭ Browse ──────────────╮╭ Providers ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ PROVIDERS            ││State   Name               Portal URL                                                  Conns    Last Test         │
+│ ● Living Room        ││● Act   Living Room        https://portal.example.test/server/load.php                 8c/4M    ● ok (42ms)       │
+│ + Add Provider       ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│ LIBRARY              ││                                                                                                                  │
+│ ▸ All VOD            ││                                                                                                                  │
+│   Series             ││                                                                                                                  │
+│   Movies             ││                                                                                                                  │
+│                      ││     ╭ Subtitle & OpenSubtitles Settings ───────────────────────────────────────────╮                             │
+│ CATEGORIES           ││     │ OpenSubtitles REST v1  · 18 left today · API key verified (0 credits used)   │                             │
+│  No categories loaded││     │──────────────────────────────────────────────────────────────────────────────│                             │
+│                      ││     │ OpenSubtitles Enabled    [✓] Enabled (Space)                                 │                             │
+│                      ││     │ API Key (Vault)          ●●●●●●●●●●●●●●●●●●●●●●●●                            │                             │
+│                      ││     │ Username (opt)           demo_user                                           │                             │
+│                      ││     │ Password (opt)           Optional password                                   │                             │
+│                      ││     │ Default Container        MP4 (mov_text) (←/→)                                │                             │
+│                      ││     │ Subtitle Policy          Fallback to OpenSubtitles (←/→)                     │                             │
+│                      ││     │ Preferred Languages      eng, hin                                            │                             │
+│                      ││     │ Default Track On         [ ] Off (Space)                                     │                             │
+│                      ││     │ Exclude Machine/AI       [✓] Enabled (Space)                                 │                             │
+│                      ││     │ Exclude Hearing-Imp.     [ ] Off (Space)                                     │                             │
+│                      ││     │                                                                              │                             │
+│                      ││     │                                                                              │                             │
+│                      ││     │                                                                              │                             │
+│                      ││     │ VLC-toggleable soft tracks (disposition=0 by default). Keys stay in OS Vault.│                             │
+│                      ││     │                                                                              │                             │
+│                      ││     │ Tab Field · ^R Reveal · ^X Clear · ^T Test Key · ^S Save · Esc Cancel  Save  │                             │
+│                      ││     ╰──────────────────────────────────────────────────────────────────────────────╯                             │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││ + Add (n)   Edit (e)   Test (t)   Active (u)   Subs (S)   Delete (x)                                             │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ○ Idle · 0 active downloads                                                                                                                
+ Tab Pane · 1-3 Tabs · Alt+T Theme · Ctrl+K Spotlight · ? Help · q Quit

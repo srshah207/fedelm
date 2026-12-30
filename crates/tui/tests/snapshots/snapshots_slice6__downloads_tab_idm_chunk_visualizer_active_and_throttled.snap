@@ -1,0 +1,44 @@
+---
+source: crates/tui/tests/snapshots_slice6.rs
+expression: "render_at(&mut state, 140, 40)"
+---
+ ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
+╭ Browse ──────────────╮╭ Downloads ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ PROVIDERS            ││ Act 2 · Paused 0 · Q 1 · Done 0 · Fail 0          Pause (p)   Resume (r)   Cancel (c)   Discard (X)   Clear (C)  │
+│ ● Living Room        ││──────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│ + Add Provider       ││⠷  ▸ Shaque S01E01  [downloading]  62% · 14.8 MB/s · 4/8 conns · ETA 18s                                          │
+│                      ││   Throughput · Now 14.8 MB/s · Peak 24.7 MB/s                                                                    │
+│ LIBRARY              ││     ▃▆▇█▆▅▂▁                                                                                                     │
+│ ▸ All VOD            ││   ▆█████████                                                                                                     │
+│   Series             ││   Chunks ████████████████▓▓▓▓▓▓▓▓▒▒▒▒░░░░  4/8 chunks                                                            │
+│   Movies             ││   ⚠ 429: stepped down 8 -> 4 conns                                                                               │
+│                      ││⠷    Shaque S01E02  [downloading]  30% · 6.2 MB/s · 4/4 conns · ETA 45s                                           │
+│ CATEGORIES           ││   Throughput · Now 6.2 MB/s · Peak 7.0 MB/s                                                                      │
+│  No categories loaded││   ▃▄▅▇█▆▆                                                                                                        │
+│                      ││   ███████                                                                                                        │
+│                      ││   Stream  ━━━━━━━━━────────────────────── 12/40 segs                                                             │
+│                      ││   D:/Downloads/Shaque S01E02.mp4                                                                                 │
+│                      ││ ○ Shaque S01E03  [queued]                                                                                        │
+│                      ││   Waiting for worker slot...                                                                                     │
+│                      ││   D:/Downloads/Shaque S01E03.mp4                                                                                 │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+│                      ││                                                                                                                  │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ⬇ Shaque S01E01 ━━━━━━━━━━━────────  62% · 14.8 MB/s · 4/8 conns · ETA 18s  (+1 queued)                                        ⚠ Throttled 
+ p Pause · r Resume · c Cancel · X Discard · C Clear · ? Help

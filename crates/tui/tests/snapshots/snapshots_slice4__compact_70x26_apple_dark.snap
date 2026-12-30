@@ -1,0 +1,30 @@
+---
+source: crates/tui/tests/snapshots_slice4.rs
+expression: rendered
+---
+ ● ● ●  Fedelm     Library   Downloads   Providers                ^K  
+ Library › Catalog  (Tab to switch)                                   
+╭ Library ───────────────────────────────────────────────────────────╮
+│ Search VOD titles...                                 Sort: Added ▼ │
+│────────────────────────────────────────────────────────────────────│
+│                                                                    │
+│ No matching VOD items found.                                       │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│ Showing 0 of 0 · Page 1                                            │
+╰────────────────────────────────────────────────────────────────────╯
+ ○ Idle · 0 active downloads                                          
+ Tab Pane · 1-3 Tabs · s Sort · Ctrl+K · ? Help · q Quit

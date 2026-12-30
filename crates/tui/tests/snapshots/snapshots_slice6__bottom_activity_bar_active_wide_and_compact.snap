@@ -1,0 +1,8 @@
+---
+source: crates/tui/tests/snapshots_slice6.rs
+expression: "format!(\"WIDE (140):\\n{wide_bar}\\nCOMPACT (70):\\n{compact_bar}\")"
+---
+WIDE (140):
+ ⬇ Shaque S01E01 ━━━━━━━━━━━────────  62% · 14.8 MB/s · 8/8 conns · ETA 18s  (+2 queued)                                                    
+COMPACT (70):
+ ⬇ Shaque S01E01 62% 14.8MB/s 8/8 (+2)

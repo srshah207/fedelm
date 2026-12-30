@@ -1,0 +1,38 @@
+[package]
+name = "app-tui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = ["effects", "poster-preview"]
+effects = ["dep:tachyonfx"]
+poster-preview = ["dep:image", "dep:ratatui-image"]
+
+[dependencies]
+app-domain.workspace = true
+async-trait.workspace = true
+crossterm.workspace = true
+futures.workspace = true
+image = { workspace = true, optional = true }
+nucleo-matcher.workspace = true
+ratatui.workspace = true
+ratatui-image = { workspace = true, optional = true }
+ratatui-textarea.workspace = true
+secrecy.workspace = true
+tachyonfx = { workspace = true, optional = true }
+throbber-widgets-tui.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tui-scrollview.workspace = true
+tui-tree-widget.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

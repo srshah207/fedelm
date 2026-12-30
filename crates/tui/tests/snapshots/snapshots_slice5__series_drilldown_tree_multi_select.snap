@@ -1,0 +1,44 @@
+---
+source: crates/tui/tests/snapshots_slice5.rs
+expression: rendered
+---
+ ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
+╭ Browse ──────────────╮╭ Series Outline ──────────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────╮
+│ PROVIDERS            ││ ← Library › Shaque: Trust No One                                         ││╭────────────────────────────────────╮│
+│ ● Living Room        ││──────────────────────────────────────────────────────────────────────────│││                                    ││
+│ + Add Provider       ││  ▼ Season 1                                                              │││                                    ││
+│                      ││▸     [✓] S01E01 — Signal Lost                                            │││            [ No Poster ]           ││
+│ LIBRARY              ││      [ ] S01E02 — Static                                                 │││                                    ││
+│ ▸ All VOD            ││                                                                          │││                                    ││
+│   Series             ││                                                                          ││╰────────────────────────────────────╯│
+│   Movies             ││                                                                          ││Shaque: Trust No One                  │
+│                      ││                                                                          ││2024 · ★ 8.2 · Series                 │
+│ CATEGORIES           ││                                                                          ││────────────────────────────────────  │
+│  All Categories      ││                                                                          ││Genre:    Thriller, Drama             │
+│  Web Series          ││                                                                          ││Director: Ananya Mehta                │
+│                      ││                                                                          ││Cast:     Rhea Sen, Kabir Roy         │
+│                      ││                                                                          ││Added:    2026-12-20                  │
+│                      ││                                                                          ││Disk:     ✓ Verified on disk          │
+│                      ││                                                                          ││Subs:     eng (mov_text)              │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││SYNOPSIS                              │
+│                      ││                                                                          ││An investigative journalist uncovers a│
+│                      ││                                                                          ││web of forged broadcasts across the   │
+│                      ││                                                                          ││city.                                 │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││ 1 selected · Space Toggle · a Season · d Download · Esc Back             ││ + Embed Subs          ⬇ Download (d) │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
+ ○ Idle · 0 active downloads                                                                                                                
+ Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Spotlight · ? Help

@@ -1,0 +1,37 @@
+[package]
+name = "app-domain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+test-support = ["dep:mockall"]
+
+[dependencies]
+async-trait.workspace = true
+chardetng.workspace = true
+encoding_rs.workspace = true
+http-content-range.workspace = true
+jiff.workspace = true
+m3u8-rs.workspace = true
+mockall = { workspace = true, optional = true }
+percent-encoding.workspace = true
+sanitize-filename.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+mockall.workspace = true
+proptest.workspace = true
+rstest.workspace = true
+
+[lints]
+workspace = true

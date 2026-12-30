@@ -1,0 +1,44 @@
+---
+source: crates/tui/tests/slice8a_ui_tests.rs
+expression: rendered
+---
+ ● ● ●  Fedelm  ○ No Provider                         Library   Downloads   Providers                                        Ctrl+K Search  
+╭ Browse ──────────────╮╭ Library ─────────────────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────╮
+│ PROVIDERS            ││ Search VOD titles...                                       Sort: Added ▼ ││ Select a title to inspect details.   │
+│ + Add Provider       ││──────────────────────────────────────────────────────────────────────────││                                      │
+│                      ││                                                                          ││                                      │
+│ LIBRARY              ││                                                                          ││                                      │
+│ ▸ All VOD            ││                                                                          ││                                      │
+│   Series             ││                                                                          ││                                      │
+│   Movies             ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│ CATEGORIES           ││                                                                          ││                                      │
+│  No categories loaded││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││   ╭──────────────────────────────────────────────────────────────────╮   ││                                      │
+│                      ││   │                         Welcome to Fedelm                        │   ││                                      │
+│                      ││   │              Native macOS-style Stalker VOD browser,             │   ││                                      │
+│                      ││   │                 IDM downloader & subtitle studio.                │   ││                                      │
+│                      ││   │                                                                  │   ││                                      │
+│                      ││   │  + Add Stalker Portal (n)   Spotlight (Ctrl+K)   Shortcuts (?)   │   ││                                      │
+│                      ││   │                                                                  │   ││                                      │
+│                      ││   │                                                                  │   ││                                      │
+│                      ││   ╰──────────────────────────────────────────────────────────────────╯   ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││ Showing 0 of 0 · Page 1                                                  ││                                      │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
+ ○ Idle · 0 active downloads                                                                                                                
+ Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Spotlight · ? Help

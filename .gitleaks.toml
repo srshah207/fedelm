@@ -1,0 +1,27 @@
+title = "Fedelm Secret & Credential Guard"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Skip build artifacts and lockfiles"
+paths = [
+    '''(^|[\\/])target[\\/]''',
+]
+
+[[rules]]
+id = "stalker-real-mac-address"
+description = "Potential real Stalker/MAG MAC address (00:1A:79:XX:XX:XX)"
+regex = '''(?i)\b00[:-]1a[:-]79[:-][0-9a-f]{2}[:-][0-9a-f]{2}[:-][0-9a-f]{2}\b'''
+tags = ["credential", "iptv", "mac"]
+
+[[rules.allowlists]]
+description = "Synthetic test MAC addresses and policy documentation examples"
+regexes = [
+    '''(?i)00[:-]1a[:-]79[:-]00[:-]00[:-][0-9a-f]{2}''',
+    '''(?i)00[:-]1a[:-]79[:-]aa[:-]bb[:-]cc''',
+]
+paths = [
+    '''\.orchestrator/CORE/''',
+    '''\.gitleaks\.toml$''',
+]

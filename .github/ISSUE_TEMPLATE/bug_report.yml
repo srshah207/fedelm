@@ -1,0 +1,47 @@
+name: Bug Report
+description: Report a reproducible bug (never include real MAC addresses, portal URLs, or API keys)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy reminder:** Never paste real MAC addresses, passwords, portal URLs, bearer tokens, or OpenSubtitles API keys. Use placeholders like `00:1A:79:00:00:01` and `https://portal.example.test/server/load.php`.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System & Terminal
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Windows 11 (Windows Terminal / ConPTY)
+        - Linux (X11 / Wayland / TTY)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Fedelm Version
+      placeholder: "fedelm 0.2.0"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run `fedelm --demo`
+        2. Press ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Diagnostic Output / FFmpeg Version
+      render: shell

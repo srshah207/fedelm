@@ -1,0 +1,6 @@
+default: true
+MD013: false # Long code lines and file URLs are common in specs and tables.
+MD024:
+  siblings_only: true
+MD033: false # Allow occasional inline HTML in GitHub-flavored docs.
+MD041: false # Allow docs/reports to begin with frontmatter or alerts.

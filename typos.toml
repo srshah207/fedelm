@@ -1,0 +1,18 @@
+[files]
+extend-exclude = ["target/", ".git/", "Cargo.lock", "*.snap"]
+
+[default.extend-words]
+fedelm = "fedelm"
+ffrt = "ffrt"
+ffprobe = "ffprobe"
+rustls = "rustls"
+m3u8 = "m3u8"
+extm3u = "extm3u"
+extinf = "extinf"
+byterange = "byterange"
+prehash = "prehash"
+rehandshake = "rehandshake"
+ratatui = "ratatui"
+tachyonfx = "tachyonfx"
+rusqlite = "rusqlite"
+unarray = "unarray"

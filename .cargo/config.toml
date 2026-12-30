@@ -1,0 +1,12 @@
+# Workspace Cargo configuration for fast, clean local verification.
+# TIP: Once `sccache` is installed, set `RUSTC_WRAPPER=sccache` in your shell
+# or uncomment the line below for cross-build compilation caching:
+# [build]
+# rustc-wrapper = "sccache"
+
+[alias]
+xcheck = "check --workspace --all-targets"
+xtest = "test --workspace"
+xlint = "clippy --workspace --all-targets -- -D warnings"
+xdeny = "deny check"
+xcov = "llvm-cov --workspace --summary-only"

@@ -1,0 +1,44 @@
+---
+source: crates/tui/tests/snapshots_slice4.rs
+expression: rendered
+---
+ ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
+╭ Browse ──────────────╮╭ Library ─────────────────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────╮
+│ PROVIDERS            ││ Search VOD titles...                                       Sort: Added ▼ │╭────────────────────────────────────╮ │
+│ ● Living Room        ││──────────────────────────────────────────────────────────────────────────││ ✓ Switched to Apple Light theme    │ │
+│ + Add Provider       ││                                                                          │╰────────────────────────────────────╯ │
+│                      ││ No matching VOD items found.                                             ││                                      │
+│ LIBRARY              ││                                                                          ││                                      │
+│ ▸ All VOD            ││                                                                          ││                                      │
+│   Series             ││                                                                          ││                                      │
+│   Movies             ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│ CATEGORIES           ││                                                                          ││                                      │
+│  All Categories      ││                                                                          ││                                      │
+│  Web Series          ││                                                                          ││                                      │
+│  4K Movies           ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││                                                                          ││                                      │
+│                      ││ Showing 0 of 0 · Page 1                                                  ││                                      │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
+ ○ Idle · 0 active downloads                                                                                                                
+ Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Spotlight · ? Help

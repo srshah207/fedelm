@@ -1,0 +1,30 @@
+[package]
+name = "app-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+app-domain.workspace = true
+async-trait.workspace = true
+hex.workspace = true
+jiff.workspace = true
+secrecy.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+app-domain = { workspace = true, features = ["test-support"] }
+app-infra.workspace = true
+mockall.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "sync", "time"] }
+wiremock.workspace = true
+
+[lints]
+workspace = true

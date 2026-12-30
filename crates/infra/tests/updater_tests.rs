@@ -2,7 +2,6 @@
 //! WHY:  Guarantees tampered archives abort before unpacking and zip-slip/path-traversal entries are rejected.
 //! FLOW: Mock GitHub Release API + assets -> `ReleaseUpdater` -> Assertions on errors and extracted bytes.
 
-#[cfg(windows)]
 use std::io::Write;
 
 use app_domain::error::DomainError;
@@ -38,20 +37,26 @@ fn build_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 fn build_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut buf = Vec::new();
     {
-        let enc = flate2::write::GzEncoder::new(&mut buf, flate2::Compression::default());
-        let mut tar = tar::Builder::new(enc);
+        let mut enc = flate2::write::GzEncoder::new(&mut buf, flate2::Compression::default());
         for (name, data) in entries {
+            // Write raw GNU headers so traversal names like `../evil.exe` can be tested directly.
             let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Regular);
+            let name_bytes = name.as_bytes();
+            let gnu = header.as_gnu_mut().expect("gnu tar header");
+            gnu.name[..name_bytes.len()].copy_from_slice(name_bytes);
             header.set_size(data.len() as u64);
             header.set_mode(0o755);
             header.set_cksum();
-            tar.append_data(&mut header, *name, *data)
-                .expect("append tar");
+            enc.write_all(header.as_bytes()).expect("write tar header");
+            enc.write_all(data).expect("write tar data");
+            let rem = data.len() % 512;
+            if rem != 0 {
+                enc.write_all(&vec![0u8; 512 - rem]).expect("write tar pad");
+            }
         }
-        tar.into_inner()
-            .expect("finish tar")
-            .finish()
-            .expect("finish gz");
+        enc.write_all(&[0u8; 1024]).expect("write tar trailer");
+        enc.finish().expect("finish gz");
     }
     buf
 }

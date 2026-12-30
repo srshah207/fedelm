@@ -7,10 +7,16 @@ on:
 jobs:
   winget:
     name: Submit WinGet Package Update
-    if: ${{ secrets.WINGET_TOKEN != '' }}
     runs-on: windows-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
+      - name: Skip when WINGET_TOKEN is unset
+        if: env.WINGET_TOKEN == ''
+        run: echo "WINGET_TOKEN not configured; skipping WinGet PR."
+
       - name: Release to WinGet
+        if: env.WINGET_TOKEN != ''
         uses: vedantmgoyal9/winget-releaser@v2
         with:
           identifier: srshah207.Fedelm

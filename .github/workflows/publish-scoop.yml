@@ -7,15 +7,21 @@ on:
 jobs:
   scoop:
     name: Update Scoop Manifest
-    if: ${{ secrets.SCOOP_TOKEN != '' }}
     runs-on: ubuntu-latest
+    env:
+      SCOOP_TOKEN: ${{ secrets.SCOOP_TOKEN }}
     steps:
+      - name: Skip when SCOOP_TOKEN is unset
+        if: env.SCOOP_TOKEN == ''
+        run: echo "SCOOP_TOKEN not configured; skipping Scoop bucket update."
+
       - name: Checkout repository
+        if: env.SCOOP_TOKEN != ''
         uses: actions/checkout@v4
 
       - name: Update bucket manifest
+        if: env.SCOOP_TOKEN != ''
         env:
-          SCOOP_TOKEN: ${{ secrets.SCOOP_TOKEN }}
           TAG_NAME: ${{ github.event.release.tag_name }}
         shell: bash
         run: |

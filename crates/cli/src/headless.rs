@@ -62,7 +62,7 @@ pub async fn run_with_deps(
     history: Arc<dyn DownloadHistoryStorePort>,
     secrets: Arc<dyn SecretStorePort>,
     muxer: Arc<dyn MuxerPort>,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<i32, DomainError> {
     run_with_subtitles(cli, store, history, secrets, muxer, None, stdin, stdout).await
@@ -77,16 +77,16 @@ pub async fn run_with_subtitles(
     secrets: Arc<dyn SecretStorePort>,
     muxer: Arc<dyn MuxerPort>,
     subtitles: Option<Arc<SubtitleService>>,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<i32, DomainError> {
     let Some(command) = cli.command else {
         return Ok(0);
     };
-    let providers = Arc::new(ProviderService::new(store.clone(), secrets));
+    let providers = Arc::new(ProviderService::new(store.clone(), secrets.clone()));
     let tester = Arc::new(ConnectionTester::new(
         Arc::new(build_portal_adapter),
-        Some(store),
+        Some(store.clone()),
         ConnectionTesterConfig::default(),
     ));
 
@@ -114,13 +114,16 @@ pub async fn run_with_subtitles(
             }
         },
         Commands::Update(u_args) => handle_update(u_args, stdin, stdout).await,
+        Commands::Uninstall(u_args) => {
+            crate::uninstall::handle_uninstall(u_args, &store, &secrets, stdin, stdout).await
+        }
     }
 }
 
 #[allow(clippy::too_many_lines)]
 async fn handle_update(
     args: UpdateArgs,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<i32, DomainError> {
     let exe_path = std::env::current_exe()
@@ -250,7 +253,7 @@ async fn handle_update(
 async fn handle_config_opensubtitles(
     args: OpenSubtitlesArgs,
     subtitles: Option<&Arc<SubtitleService>>,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<i32, DomainError> {
     let svc = subtitles.ok_or_else(|| {
@@ -348,7 +351,7 @@ fn resolve_os_secret_patch(
     prompt_flag: &str,
     stdin_flag: &str,
     label: &str,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<SecretPatch, DomainError> {
     if clear {
@@ -369,7 +372,7 @@ fn resolve_os_secret_patch(
     Ok(SecretPatch::Keep)
 }
 
-fn read_secret_line(stdin: &mut (impl BufRead + Send)) -> Result<SecretPatch, DomainError> {
+fn read_secret_line(stdin: &mut impl BufRead) -> Result<SecretPatch, DomainError> {
     let mut line = String::new();
     stdin
         .read_line(&mut line)
@@ -440,7 +443,7 @@ async fn handle_providers(
     action: ProviderSubcommand,
     providers: &Arc<ProviderService>,
     tester: &Arc<ConnectionTester>,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<i32, DomainError> {
     match action {
@@ -1024,7 +1027,7 @@ async fn resolve_provider(
 
 fn build_add_draft(
     args: ProviderAddArgs,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<ProviderDraft, DomainError> {
     let parsed_secrets = read_secrets(&args.identity, true, stdin, stdout)?;
@@ -1069,7 +1072,7 @@ fn build_add_draft(
 fn build_edit_patch(
     current: &ProviderProfile,
     args: &ProviderEditArgs,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<ProviderPatch, DomainError> {
     let parsed_secrets = read_secrets(&args.identity, false, stdin, stdout)?;
@@ -1158,7 +1161,7 @@ fn merge_device_profile(
 fn read_secrets(
     flags: &IdentityFlags,
     require_mac: bool,
-    stdin: &mut (impl BufRead + Send),
+    stdin: &mut impl BufRead,
     stdout: &mut (impl Write + Send),
 ) -> Result<ParsedSecrets, DomainError> {
     if flags.secrets_json_stdin {

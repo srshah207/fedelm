@@ -3,6 +3,18 @@
 All notable changes to Fedelm are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] — 2026-12-29
+
+### Added
+- Embedded multi-resolution Win32 icon (`assets/fedelm.ico`, 16/32/48/256 px) and `VERSIONINFO` metadata (`ProductName`, `FileDescription`, `ProductVersion`, `FileVersion`) via `winresource`.
+- Enterprise Windows PowerShell installer (`irm ... | iex`): preserves `REG_EXPAND_SZ` user `PATH`, updates live session `$env:Path`, broadcasts `WM_SETTINGCHANGE`, registers `App Paths\fedelm.exe` (`Win+R -> fedelm`), and registers Windows Settings -> Installed Apps.
+- Hardened POSIX installer (`fedelm-installer.sh`) with idempotent shell profile management (`zsh`/`bash`/`profile`/`fish`) and `/usr/local/bin` symlink support.
+- Install-source-aware `fedelm uninstall [--purge] [--yes]` cleaning PATH, Windows registry keys, optional user data/keyring credentials (`--purge`), and the running executable via `self-replace`.
+- Native per-user WiX Windows `.msi` installer (`packaging/msi/fedelm.wxs`) published alongside archives, checksums, and script installers on every `v*` tag.
+
+### Changed
+- Bumped workspace version to `0.2.1` and standardized single-line `irm ... | iex` installation docs without `--demo` clutter (`--demo` remains available internally as a hidden flag).
+
 ## [Unreleased] — Brand Polish, Auto-Updater & Release Automation (Slice 9)
 
 ### Added

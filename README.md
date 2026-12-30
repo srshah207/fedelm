@@ -9,19 +9,19 @@
 
   <p>
     <img alt="Rust 1.89+" src="https://img.shields.io/badge/Rust-1.89%2B-orange?style=flat-square&amp;logo=rust">
-    <img alt="Version v0.2.0" src="https://img.shields.io/badge/version-v0.2.0-0A84FF?style=flat-square">
+    <img alt="Version v0.2.1" src="https://img.shields.io/badge/version-v0.2.1-0A84FF?style=flat-square">
     <img alt="License MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-30D158?style=flat-square">
     <img alt="Zero Unsafe Code" src="https://img.shields.io/badge/unsafe-0%20(%23!%5Bforbid%5D)-30D158?style=flat-square">
     <img alt="Cross-OS" src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-5AC8FA?style=flat-square">
   </p>
 
   <p>
-    <a href="#try-it-in-5-seconds">Try Demo</a> ·
+    <a href="#installation">Install</a> ·
     <a href="#why-fedelm">Features</a> ·
     <a href="#screenshots">Screenshots</a> ·
-    <a href="#installation">Install</a> ·
-    <a href="#updates">Update</a> ·
+    <a href="#updates--uninstall">Update</a> ·
     <a href="#headless-cli">CLI</a> ·
+    <a href="#architecture">Architecture</a> ·
     <a href="#security">Security</a>
   </p>
 </div>
@@ -37,22 +37,46 @@
   <p><sub>Generated straight from Fedelm&apos;s live Ratatui 0.30 interface via <code>cargo run -p app-tui --example render_screenshots</code>.</sub></p>
 </div>
 
-## Try It in 5 Seconds
+## Installation
 
-No portal URL, MAC address, database, or keyring needed. Launch the built-in offline sandbox:
+### Windows
 
-```bash
-cargo install --path crates/cli
-fedelm --demo
+```powershell
+irm https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.ps1 | iex
 ```
 
-Explore 2 sample portals, 12 curated titles, the Command Palette (`Ctrl+K`), series trees, live 5-stage connection diagnostics, simulated OpenSubtitles quota (`18/20 left today`), and an animated multi-stream download cycling a live throughput `Sparkline` and adaptive `429` step-down with working Pause (`p`) / Resume (`r`).
+Then run `fedelm` immediately in the same terminal (no restart required). The installer verifies SHA-256, updates user `PATH` preserving `REG_EXPAND_SZ`, broadcasts environment changes, registers `App Paths` (`Win+R -> fedelm`), and appears in **Windows Settings -> Installed Apps**.
 
-> **Record an animated GIF demo:** Run `vhs docs/demo.tape` (Charmbracelet VHS v2) to produce `assets/demo.gif`.
+<sub>Legacy Windows 10 PowerShell 5.1 only: prepend <code>[Net.ServicePointManager]::SecurityProtocol = &apos;Tls12&apos;; </code> before <code>irm</code>.</sub>
+
+Prefer a graphical installer? Download [`fedelm-x86_64-pc-windows-msvc.msi`](https://github.com/srshah207/fedelm/releases/latest/download/fedelm-x86_64-pc-windows-msvc.msi).
+
+### macOS & Linux
+
+```sh
+curl -fsSL https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.sh | sh
+```
+
+### Cargo & Package Managers
+
+```sh
+cargo binstall --git https://github.com/srshah207/fedelm fedelm
+cargo install --path crates/cli
+```
+
+Package-manager automation manifests are included for Homebrew, WinGet, and Scoop (`dist-workspace.toml`, `packaging/scoop/fedelm.json`, `.github/workflows/publish-*.yml`).
+
+### Prerequisites
+
+`ffmpeg` and `ffprobe` are required only for downloading, remuxing, and subtitle attachment (browse, search, and diagnostics work without them):
+
+- **macOS:** `brew install ffmpeg`
+- **Windows:** `winget install Gyan.FFmpeg`
+- **Linux (Debian/Ubuntu):** `sudo apt install ffmpeg`
 
 ## Why Fedelm?
 
-| Capability | Fedelm (`v0.2.0`) | Typical Python / CLI Stalker Scripts |
+| Capability | Fedelm (`v0.2.1`) | Typical Python / CLI Stalker Scripts |
 |---|---|---|
 | **Workspace UX** | Three-pane spatial workspace, full mouse support, Command Palette (`Ctrl+K`), Studio Dark/Light themes, shimmer skeletons | Flags only; stalls on large catalogs |
 | **Parallel Engine** | Up to 16 work-stealing byte streams, zero-copy offset writer actor, adaptive `429`/`456`/`458` step-down, live `Sparkline` | Sequential streams or fixed batches |
@@ -88,51 +112,21 @@ Configure `MP4 (mov_text)` vs lossless `MKV`, fallback policy (`off` / `provider
 
 </details>
 
-## Installation
+## Updates & Uninstall
 
-### Prerequisites
-
-`ffmpeg` and `ffprobe` are required only for downloading, remuxing, and subtitle attachment (browse, search, and diagnostics work without them):
-
-- **macOS:** `brew install ffmpeg`
-- **Windows:** `winget install Gyan.FFmpeg`
-- **Linux (Debian/Ubuntu):** `sudo apt install ffmpeg`
-
-### Install Fedelm
-
-Prebuilt release binaries for **macOS (Apple Silicon & Intel)**, **Windows x64**, and **Linux (x64 & ARM64)** are published on GitHub Releases with SHA-256 checksums and SLSA build provenance:
-
-```bash
-# Shell installer (macOS / Linux)
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.sh | sh
-
-# Cargo Binstall (prebuilt binary from GitHub Releases)
-cargo binstall --git https://github.com/srshah207/fedelm fedelm
-
-# Build from source (Rust 1.89+)
-cargo install --path crates/cli
-```
-
-```powershell
-# PowerShell installer (Windows)
-powershell -ExecutionPolicy Bypass -c "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://github.com/srshah207/fedelm/releases/latest/download/fedelm-installer.ps1 | iex"
-```
-
-Package manager manifests are included for Homebrew, WinGet, and Scoop (`dist-workspace.toml`, `packaging/scoop/fedelm.json`, `.github/workflows/publish-*.yml`).
-
-## Updates
-
-Fedelm includes an install-source-aware, SHA-256-verified auto-updater:
-
-```bash
+```sh
 # Check without changing anything
 fedelm update --check
 
 # Download, verify SHA-256 before extracting, and swap safely
 fedelm update
+
+# Uninstall (keeps saved data unless --purge is passed)
+fedelm uninstall
+fedelm uninstall --purge
 ```
 
-If installed via Homebrew, WinGet, Scoop, or Cargo, `fedelm update` prints the exact package-manager upgrade command instead of overwriting managed files. The TUI checks once every 24 hours in the background and shows a subtle `↑ vX.Y.Z` pill in the top bar (opt out with `--no-update-check` or `FEDELM_NO_UPDATE_CHECK=1`; always disabled in `--demo`).
+If installed via Homebrew, WinGet, Scoop, or Cargo, `fedelm update` and `fedelm uninstall` print the exact package-manager command instead of modifying managed files. The TUI checks once every 24 hours in the background and shows a subtle `↑ vX.Y.Z` pill in the top bar (opt out with `--no-update-check` or `FEDELM_NO_UPDATE_CHECK=1`).
 
 ## TUI Shortcuts
 
@@ -188,7 +182,7 @@ Toggle embedded tracks in VLC via **Subtitle -> Sub Track** or press `V`.
 
 ```mermaid
 flowchart LR
-  CLI["app-cli (fedelm binary, DemoBackend, clap, update)"] --> TUI["app-tui (TEA/MVU, Ratatui 0.30, Sparkline, SVG Export)"]
+  CLI["app-cli (fedelm binary, clap, update, uninstall)"] --> TUI["app-tui (TEA/MVU, Ratatui 0.30, Sparkline, SVG Export)"]
   CLI --> CORE["app-core (Provider, Catalog, Tester, Download, Subtitle)"]
   TUI --> CORE
   CORE --> DOMAIN["app-domain (Zero IO: Value Objects, Ports, HLS, Subtitles, Update)"]

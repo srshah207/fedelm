@@ -19,10 +19,7 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub memory_secrets: bool,
 
-    #[arg(
-        long,
-        help = "Launch interactive TUI with built-in sample data (no portal or credentials needed)"
-    )]
+    #[arg(long, hide = true)]
     pub demo: bool,
 
     /// Override the SQLite database file path.
@@ -83,6 +80,23 @@ pub enum Commands {
     Subtitles(SubtitlesArgs),
     #[command(about = "Check for or install a SHA-256-verified Fedelm release update")]
     Update(UpdateArgs),
+    #[command(about = "Uninstall Fedelm and clean up PATH and OS integration")]
+    Uninstall(UninstallArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct UninstallArgs {
+    #[arg(
+        long,
+        help = "Also remove saved SQLite DB, logs, and OS keyring credentials"
+    )]
+    pub purge: bool,
+    #[arg(
+        short = 'y',
+        long,
+        help = "Skip confirmation prompt before uninstalling"
+    )]
+    pub yes: bool,
 }
 
 #[allow(clippy::struct_excessive_bools)]

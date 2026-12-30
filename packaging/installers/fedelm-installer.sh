@@ -3,6 +3,7 @@ set -eu
 
 REPO="${FEDELM_REPO:-srshah207/fedelm}"
 INSTALL_DIR="${FEDELM_INSTALL_DIR:-$HOME/.local/bin}"
+DRY_RUN="${FEDELM_DRY_RUN:-0}"
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
@@ -50,7 +51,6 @@ BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
-echo "Downloading Fedelm ${TAG} (${TARGET})..."
 curl --proto '=https' --tlsv1.2 -fsSL "${BASE_URL}/${ARCHIVE}" -o "${TMP_DIR}/${ARCHIVE}"
 curl --proto '=https' --tlsv1.2 -fsSL "${BASE_URL}/${CHECKSUM}" -o "${TMP_DIR}/${CHECKSUM}"
 
@@ -69,7 +69,7 @@ if [ -z "$EXPECTED" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
   exit 1
 fi
 
-mkdir -p "$TMP_DIR/extract" "$INSTALL_DIR"
+mkdir -p "$TMP_DIR/extract"
 tar -C "$TMP_DIR/extract" -xzf "${TMP_DIR}/${ARCHIVE}"
 BIN_PATH="$(find "$TMP_DIR/extract" -type f -name fedelm | head -n 1)"
 if [ -z "$BIN_PATH" ]; then
@@ -77,12 +77,61 @@ if [ -z "$BIN_PATH" ]; then
   exit 1
 fi
 
-chmod 0755 "$BIN_PATH"
-mv "$BIN_PATH" "${INSTALL_DIR}/fedelm"
+DEST_BIN="${INSTALL_DIR}/fedelm"
+PATH_NOTE="Skipped (dry run)"
 
-echo "Installed Fedelm ${TAG} to ${INSTALL_DIR}/fedelm (SHA-256 verified)."
-case ":${PATH}:" in
-  *":${INSTALL_DIR}:"*) ;;
-  *) echo "Add ${INSTALL_DIR} to your PATH to run 'fedelm' directly." ;;
-esac
-echo "Try it now: fedelm --demo"
+append_rc_block() {
+  rc_file="$1"
+  line="$2"
+  marker="# Added by Fedelm installer"
+  mkdir -p "$(dirname "$rc_file")"
+  touch "$rc_file"
+  if ! grep -Fq "$marker" "$rc_file" 2>/dev/null; then
+    {
+      echo ""
+      echo "$marker"
+      echo "$line"
+    } >> "$rc_file"
+  fi
+}
+
+if [ "$DRY_RUN" != "1" ]; then
+  mkdir -p "$INSTALL_DIR"
+  chmod 0755 "$BIN_PATH"
+  mv "$BIN_PATH" "$DEST_BIN"
+
+  if [ -d /usr/local/bin ] && [ -w /usr/local/bin ] && [ "$INSTALL_DIR" != "/usr/local/bin" ]; then
+    ln -sf "$DEST_BIN" /usr/local/bin/fedelm
+  fi
+
+  case ":${PATH}:" in
+    *":${INSTALL_DIR}:"*)
+      PATH_NOTE="Active in PATH"
+      ;;
+    *)
+      if [ -f "$HOME/.zshrc" ] || [ "${SHELL:-}" = "/bin/zsh" ]; then
+        append_rc_block "$HOME/.zshrc" "export PATH=\"${INSTALL_DIR}:\$PATH\""
+      fi
+      if [ -f "$HOME/.bashrc" ] || [ "${SHELL:-}" = "/bin/bash" ]; then
+        append_rc_block "$HOME/.bashrc" "export PATH=\"${INSTALL_DIR}:\$PATH\""
+      fi
+      if [ -f "$HOME/.profile" ]; then
+        append_rc_block "$HOME/.profile" "export PATH=\"${INSTALL_DIR}:\$PATH\""
+      fi
+      if [ -d "$HOME/.config/fish" ]; then
+        append_rc_block "$HOME/.config/fish/config.fish" "fish_add_path \"${INSTALL_DIR}\""
+      fi
+      PATH_NOTE="Added to shell profile (restart shell or source profile)"
+      ;;
+  esac
+fi
+
+echo ""
+echo "  Fedelm ${TAG} installed."
+echo ""
+echo "  Binary     ${DEST_BIN}"
+echo "  Checksum   SHA-256 verified"
+echo "  PATH       ${PATH_NOTE}"
+echo ""
+echo "  Run 'fedelm' to launch."
+echo ""

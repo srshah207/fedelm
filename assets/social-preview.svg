@@ -55,7 +55,7 @@
     <g transform="translate(4 360)">
       <rect x="0" y="0" width="290" height="52" rx="12" fill="#1C1C1E" stroke="#3A3A3C" stroke-width="1.5"/>
       <text x="20" y="33" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#30D158">$</text>
-      <text x="44" y="33" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#F5F5F7">fedelm --demo</text>
+      <text x="44" y="33" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#F5F5F7">fedelm</text>
     </g>
   </g>
 

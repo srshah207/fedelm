@@ -61,18 +61,26 @@ jobs:
           tar -C dist -czf "dist/${PKG}.tar.gz" "${PKG}"
           (cd dist && shasum -a 256 "${PKG}.tar.gz" > "${PKG}.tar.gz.sha256")
 
-      - name: Package archive and SHA-256 checksum (Windows)
+      - name: Package archive, MSI installer, and SHA-256 checksums (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart('v')
           $pkg = "fedelm-$env:GITHUB_REF_NAME-${{ matrix.target }}"
           $dir = "dist/$pkg"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/fedelm.exe" $dir
+          $exe = "target/${{ matrix.target }}/release/fedelm.exe"
+          Copy-Item $exe $dir
           Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE $dir
           Compress-Archive -Path "$dir/*" -DestinationPath "dist/$pkg.zip" -Force
-          $hash = (Get-FileHash -Path "dist/$pkg.zip" -Algorithm SHA256).Hash.ToLower()
-          "$hash  $pkg.zip" | Out-File -Encoding ascii "dist/$pkg.zip.sha256"
+          $zipHash = (Get-FileHash -Path "dist/$pkg.zip" -Algorithm SHA256).Hash.ToLower()
+          "$zipHash  $pkg.zip" | Out-File -Encoding ascii "dist/$pkg.zip.sha256"
+
+          dotnet tool install --global wix --version 5.0.2
+          $msiName = "fedelm-${{ matrix.target }}.msi"
+          wix build packaging/msi/fedelm.wxs -d "Version=$ver" -d "ExePath=$exe" -d "IconPath=assets/fedelm.ico" -o "dist/$msiName"
+          $msiHash = (Get-FileHash -Path "dist/$msiName" -Algorithm SHA256).Hash.ToLower()
+          "$msiHash  $msiName" | Out-File -Encoding ascii "dist/$msiName.sha256"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
@@ -80,6 +88,7 @@ jobs:
           subject-path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*.msi
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -90,6 +99,8 @@ jobs:
             dist/*.tar.gz.sha256
             dist/*.zip
             dist/*.zip.sha256
+            dist/*.msi
+            dist/*.msi.sha256
 
   publish:
     name: Publish GitHub Release
@@ -112,7 +123,7 @@ jobs:
           cp packaging/installers/fedelm-installer.ps1 artifacts/fedelm-installer.ps1
           chmod 0755 artifacts/fedelm-installer.sh
           cd artifacts
-          cat *.sha256 | sort -k2 > SHA256SUMS.txt
+          cat ./*.sha256 | sort -k2 > SHA256SUMS.txt
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -121,10 +132,19 @@ jobs:
           body: |
             ## Quick Install
 
-            - **macOS / Linux (Shell):** `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.sh | sh`
-            - **Windows (PowerShell):** `powershell -ExecutionPolicy Bypass -c "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.ps1 | iex"`
-            - **Cargo Binstall:** `cargo binstall --git https://github.com/${{ github.repository }} fedelm`
-            - **Self-Update:** `fedelm update`
+            **Windows (PowerShell):**
+            ```powershell
+            irm https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.ps1 | iex
+            ```
+
+            **Windows (MSI installer):** Download `fedelm-x86_64-pc-windows-msvc.msi` below.
+
+            **macOS / Linux (Shell):**
+            ```sh
+            curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/fedelm-installer.sh | sh
+            ```
+
+            **Update / Uninstall:** `fedelm update` · `fedelm uninstall`
 
             Every archive includes a matching `.sha256` file and combined `SHA256SUMS.txt`.
           files: artifacts/*

@@ -1,13 +1,13 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Fast, quiet Stalker & Ministra VOD studio in Rust with multi-stream parallel downloads, crash-proof resume, OS secret vault, and soft subtitles.",
   "homepage": "https://github.com/srshah207/fedelm",
   "license": "MIT|Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/srshah207/fedelm/releases/download/v0.2.0/fedelm-v0.2.0-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/srshah207/fedelm/releases/download/v0.2.1/fedelm-v0.2.1-x86_64-pc-windows-msvc.zip",
       "hash": "0000000000000000000000000000000000000000000000000000000000000000",
-      "extract_dir": "fedelm-v0.2.0-x86_64-pc-windows-msvc"
+      "extract_dir": "fedelm-v0.2.1-x86_64-pc-windows-msvc"
     }
   },
   "bin": "fedelm.exe",

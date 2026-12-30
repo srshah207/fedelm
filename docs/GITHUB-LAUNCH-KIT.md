@@ -20,7 +20,7 @@ gh repo edit srshah207/fedelm \
   --add-topic rust,tui,ratatui,cli,terminal,iptv,stalker-portal,ministra,downloader,parallel-downloader,hls,ffmpeg,subtitles,opensubtitles,vlc,mp4,mkv,macos,cross-platform,sqlite
 ```
 
-## 4. Release & Package-Manager Runbook (`v0.2.0`)
+## 4. Release & Package-Manager Runbook (`v0.2.1`)
 
 1. Optional repository secrets (**Settings -> Secrets and variables -> Actions**):
    - `HOMEBREW_TAP_TOKEN` — PAT with `repo` access to `srshah207/homebrew-tap` (also set `tap = "srshah207/homebrew-tap"` in `dist-workspace.toml` once the tap repo exists).
@@ -29,8 +29,8 @@ gh repo edit srshah207/fedelm \
 2. Cut and push the release tag:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 GitHub Actions builds all 5 targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`), emits `.tar.gz`/`.zip` + `.sha256` checksums, and publishes the categorized Release page using `.github/release.yml`.

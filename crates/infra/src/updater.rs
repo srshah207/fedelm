@@ -270,6 +270,12 @@ pub fn replace_current_exe(extracted_bin: &Path) -> Result<(), DomainError> {
         .map_err(|e| DomainError::Update(format!("binary replacement failed: {e}")))
 }
 
+/// Schedules safe deletion of the currently running executable (handles locked Windows binaries).
+pub fn delete_current_exe() -> Result<(), DomainError> {
+    self_replace::self_delete()
+        .map_err(|e| DomainError::Update(format!("binary removal failed: {e}")))
+}
+
 fn build_client(loopback_no_proxy: bool) -> Result<Client, DomainError> {
     let mut builder = Client::builder()
         .user_agent(format!("Fedelm v{}", env!("CARGO_PKG_VERSION")))

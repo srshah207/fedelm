@@ -7,3 +7,4 @@ pub mod headless;
 pub mod headless_args;
 pub mod logging;
 pub mod tui_backend;
+pub mod uninstall;

@@ -2,6 +2,7 @@
 //! WHY:  Guarantees tampered archives abort before unpacking and zip-slip/path-traversal entries are rejected.
 //! FLOW: Mock GitHub Release API + assets -> `ReleaseUpdater` -> Assertions on errors and extracted bytes.
 
+#[cfg(windows)]
 use std::io::Write;
 
 use app_domain::error::DomainError;

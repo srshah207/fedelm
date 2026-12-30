@@ -113,7 +113,7 @@ async fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let mut stdin = io::BufReader::new(io::stdin());
+    let mut stdin = io::stdin().lock();
     let mut stdout = io::stdout();
     match run_with_subtitles(
         cli,

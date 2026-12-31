@@ -77,10 +77,17 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
         .register_scroll_zone(ScrollTarget::MainList, tree_area);
 
     if items.is_empty() {
-        frame.render_widget(
-            Paragraph::new(" Loading seasons...").style(Style::new().fg(theme.text_secondary)),
-            tree_area,
-        );
+        let (msg, color) = if drill.is_loading {
+            (" Loading seasons...".to_owned(), theme.text_secondary)
+        } else if let Some(err) = &drill.last_error {
+            (format!(" Failed to load: {err} (Esc Back)"), theme.danger)
+        } else {
+            (
+                " No seasons found for this title.".to_owned(),
+                theme.text_muted,
+            )
+        };
+        frame.render_widget(Paragraph::new(msg).style(Style::new().fg(color)), tree_area);
     } else if let Ok(tree) = Tree::new(&items) {
         let tree = tree
             .style(Style::new().fg(theme.text_primary))
@@ -97,6 +104,12 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
             .throbber_set(throbber_widgets_tui::BRAILLE_SIX)
             .use_type(WhichUse::Spin);
         frame.render_stateful_widget(throbber, footer_area, &mut state.throbber_state);
+    } else if let Some(err) = &drill.last_error {
+        let text = format!(" Error: {err} · Esc Back");
+        frame.render_widget(
+            Paragraph::new(text).style(Style::new().fg(theme.danger)),
+            footer_area,
+        );
     } else {
         let count = drill.selected_episode_ids.len();
         let text = format!(" {count} selected · Space Toggle · a Season · d Download · Esc Back");

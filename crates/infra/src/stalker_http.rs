@@ -17,6 +17,7 @@ use app_domain::vod::{
     parse_vod_item_value, CatalogPage, CatalogQuery, Category, Episode, MediaFile, Season,
 };
 use async_trait::async_trait;
+use futures::stream::{self, StreamExt};
 use rand::RngCore;
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, COOKIE, USER_AGENT};
 use reqwest::{redirect, Client, Response};
@@ -30,7 +31,9 @@ use crate::media_downloader::{build_media_clients_with_headers, is_loopback_host
 
 const PORTAL_TIMEOUT_SECS: u64 = 30;
 const MAX_PORTAL_BODY_BYTES: usize = 8 * 1024 * 1024;
-const MAX_PAGINATION_PAGES: u32 = 50;
+const MAX_PAGINATION_PAGES: u32 = 300;
+const VOD_PAGE_FETCH_CONCURRENCY: usize = 4;
+const VOD_MAX_PAGE_ITEMS: &str = "100";
 
 struct SessionState {
     token: Option<SecretString>,
@@ -290,65 +293,70 @@ impl StalkerHttpAdapter {
         extract_js_value(&body)
     }
 
+    async fn fetch_vod_page(
+        &self,
+        base_params: &[(&str, &str)],
+        page: u32,
+    ) -> Result<(u64, Vec<Value>), DomainError> {
+        let page_str = page.to_string();
+        let mut params = base_params.to_vec();
+        params.push(("max_page_items", VOD_MAX_PAGE_ITEMS));
+        params.push(("p", page_str.as_str()));
+
+        let js = self.call_with_reauth(&params).await?;
+        let total_items = parse_json_u64(js.get("total_items")).unwrap_or(0);
+        let data = js
+            .get("data")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        Ok((total_items, data))
+    }
+
     async fn fetch_all_vod_rows(
         &self,
         base_params: &[(&str, &str)],
     ) -> Result<Vec<Value>, DomainError> {
+        let (total_items, first_page) = self.fetch_vod_page(base_params, 1).await?;
+        let page1_len = first_page.len();
         let mut seen_ids = HashSet::new();
         let mut rows = Vec::new();
-        let mut page = 1_u32;
-
-        loop {
-            if page > MAX_PAGINATION_PAGES {
-                return Err(DomainError::IncompleteCatalog(
-                    "exceeded pagination safety cap".to_owned(),
-                ));
-            }
-            let page_str = page.to_string();
-            let mut params = base_params.to_vec();
-            params.push(("p", page_str.as_str()));
-
-            let js = self.call_with_reauth(&params).await?;
-            let total_items = parse_json_u64(js.get("total_items")).unwrap_or(0);
-            let data = js
-                .get("data")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let page_len = data.len();
-
-            let mut added_this_page = 0_usize;
-            for item in data {
-                if let Some(id) = item.get("id").map(json_id_string) {
-                    if seen_ids.insert(id) {
-                        rows.push(item);
-                        added_this_page += 1;
-                    }
+        for item in first_page {
+            if let Some(id) = item.get("id").map(json_id_string) {
+                if seen_ids.insert(id) {
+                    rows.push(item);
                 }
             }
-
-            if rows.len() as u64 >= total_items && total_items > 0 {
-                break;
-            }
-            if page_len == 0 {
-                if total_items > rows.len() as u64 {
-                    return Err(DomainError::IncompleteCatalog(format!(
-                        "server reported {total_items} items, stopped at {}",
-                        rows.len()
-                    )));
-                }
-                break;
-            }
-            if page > 1 && added_this_page == 0 {
-                return Err(DomainError::IncompleteCatalog(
-                    "pagination stalled with zero new unique items".to_owned(),
-                ));
-            }
-            if total_items == 0 {
-                break;
-            }
-            page += 1;
         }
+        if total_items == 0 || page1_len == 0 || rows.len() as u64 >= total_items {
+            return Ok(rows);
+        }
+
+        // Compute remaining page count from actual page 1 size (portals often clamp to 14/page).
+        let remaining_items = total_items.saturating_sub(page1_len as u64);
+        let remaining_pages = remaining_items.div_ceil(page1_len as u64);
+        let total_pages = 1_u64.saturating_add(remaining_pages);
+        if total_pages > u64::from(MAX_PAGINATION_PAGES) {
+            return Err(DomainError::IncompleteCatalog(
+                "exceeded pagination safety cap".to_owned(),
+            ));
+        }
+        let last_page = u32::try_from(total_pages).unwrap_or(MAX_PAGINATION_PAGES);
+        let fetched = stream::iter(2..=last_page)
+            .map(|page| async move {
+                let (_, data) = self.fetch_vod_page(base_params, page).await?;
+                Ok::<(u32, Vec<Value>), DomainError>((page, data))
+            })
+            .buffer_unordered(VOD_PAGE_FETCH_CONCURRENCY)
+            .collect::<Vec<_>>()
+            .await;
+
+        let mut ordered = Vec::with_capacity(fetched.len());
+        for res in fetched {
+            ordered.push(res?);
+        }
+        ordered.sort_by_key(|(page, _)| *page);
+        merge_ordered_vod_pages(&mut rows, &mut seen_ids, total_items, ordered)?;
         Ok(rows)
     }
 
@@ -371,6 +379,43 @@ impl StalkerHttpAdapter {
             _ => false,
         }
     }
+}
+
+fn merge_ordered_vod_pages(
+    rows: &mut Vec<Value>,
+    seen_ids: &mut HashSet<String>,
+    total_items: u64,
+    ordered: Vec<(u32, Vec<Value>)>,
+) -> Result<(), DomainError> {
+    for (_, data) in ordered {
+        if data.is_empty() {
+            if total_items > rows.len() as u64 {
+                return Err(DomainError::IncompleteCatalog(format!(
+                    "server reported {total_items} items, stopped at {}",
+                    rows.len()
+                )));
+            }
+            break;
+        }
+        let mut added_this_page = 0_usize;
+        for item in data {
+            if let Some(id) = item.get("id").map(json_id_string) {
+                if seen_ids.insert(id) {
+                    rows.push(item);
+                    added_this_page += 1;
+                }
+            }
+        }
+        if added_this_page == 0 {
+            return Err(DomainError::IncompleteCatalog(
+                "pagination stalled with zero new unique items".to_owned(),
+            ));
+        }
+        if rows.len() as u64 >= total_items {
+            break;
+        }
+    }
+    Ok(())
 }
 
 async fn read_capped_bytes(mut resp: Response, limit: usize) -> Result<Vec<u8>, DomainError> {
@@ -672,7 +717,10 @@ impl StalkerPortalPort for StalkerHttpAdapter {
             .and_then(Value::as_array)
             .map(|arr| arr.iter().filter_map(parse_vod_item_value).collect())
             .unwrap_or_default();
-        let loaded_so_far = u64::from(page - 1) * u64::from(page_size) + items.len() as u64;
+        let effective_page_size = parse_json_u64(js.get("max_page_items"))
+            .filter(|&n| n > 0)
+            .unwrap_or(u64::from(page_size));
+        let loaded_so_far = u64::from(page - 1) * effective_page_size + items.len() as u64;
         let has_more = loaded_so_far < total_items && !items.is_empty();
 
         Ok(CatalogPage {

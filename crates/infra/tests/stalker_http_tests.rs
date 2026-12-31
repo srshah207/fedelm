@@ -552,3 +552,105 @@ async fn unset_optional_identity_fields_are_omitted_from_get_profile() {
         assert!(!q.contains(forbidden), "unexpected {forbidden} in {q}");
     }
 }
+
+struct ClampedEpisodesResponder {
+    total: u64,
+    server_page_size: u64,
+}
+
+impl wiremock::Respond for ClampedEpisodesResponder {
+    fn respond(&self, req: &wiremock::Request) -> ResponseTemplate {
+        let page = req
+            .url
+            .query_pairs()
+            .find(|(k, _)| k == "p")
+            .and_then(|(_, v)| v.parse::<u64>().ok())
+            .unwrap_or(1);
+        let start = (page - 1) * self.server_page_size + 1;
+        let end = (start + self.server_page_size - 1).min(self.total);
+        let data: Vec<_> = if start > self.total {
+            Vec::new()
+        } else {
+            (start..=end)
+                .map(|n| {
+                    json!({
+                        "id": format!("e{n}"),
+                        "name": format!("Episode {n}"),
+                        "series_number": n.to_string(),
+                        "is_episode": "1",
+                        "cmd": format!("/e{n}")
+                    })
+                })
+                .collect()
+        };
+        ResponseTemplate::new(200)
+            .set_delay(std::time::Duration::from_millis(10))
+            .set_body_json(json!({
+                "js": {
+                    "total_items": self.total,
+                    "max_page_items": self.server_page_size,
+                    "data": data
+                }
+            }))
+    }
+}
+
+#[tokio::test]
+async fn list_episodes_requests_max_page_items_and_loads_over_700_items() {
+    let server = MockServer::start().await;
+    Mock::given(query_param("action", "get_ordered_list"))
+        .respond_with(ClampedEpisodesResponder {
+            total: 800,
+            server_page_size: 14,
+        })
+        .mount(&server)
+        .await;
+
+    let adapter = adapter_for(&server);
+    let episodes = adapter
+        .list_episodes("24344".to_owned(), "s1".to_owned())
+        .await
+        .expect("loads all 800 episodes past old 50-page cap");
+
+    assert_eq!(episodes.len(), 800);
+    assert_eq!(episodes[0].number, 1);
+    assert_eq!(episodes[799].number, 800);
+
+    let reqs = server.received_requests().await.unwrap();
+    let first_q = reqs[0].url.query().unwrap_or("");
+    assert!(
+        first_q.contains("max_page_items=100"),
+        "expected max_page_items=100 in {first_q}"
+    );
+}
+
+#[tokio::test]
+async fn get_catalog_page_uses_server_max_page_items_for_has_more() {
+    let server = MockServer::start().await;
+    Mock::given(query_param("type", "vod"))
+        .and(query_param("action", "get_ordered_list"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "js": {
+                "total_items": 218,
+                "max_page_items": 14,
+                "data": [
+                    {"id": 1, "name": "Item 1", "is_series": "0", "cmd": "/1"}
+                ]
+            }
+        })))
+        .mount(&server)
+        .await;
+
+    let adapter = adapter_for(&server);
+    let page = adapter
+        .get_catalog_page(CatalogQuery {
+            page: 6,
+            page_size: 50,
+            ..CatalogQuery::default()
+        })
+        .await
+        .unwrap();
+
+    // 5 * 14 + 1 = 71 < 218 (old code used 5 * 50 + 1 = 251 >= 218 and returned false).
+    assert!(page.has_more);
+}

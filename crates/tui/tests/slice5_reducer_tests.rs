@@ -337,3 +337,109 @@ fn provider_delete_requires_confirmation_sheet() {
     assert!(state.modal.is_none());
     assert!(effects.contains(&Effect::DeleteProvider(id)));
 }
+
+#[test]
+fn series_and_catalog_errors_clear_loading_and_show_toast() {
+    use app_domain::error::DomainError;
+    use app_tui::state::ToastLevel;
+
+    let mut state = AppState::new(ThemeMode::Dark);
+    let vod = sample_vod("24344", "Anupama", VodKind::Series);
+    state.library.items = vec![vod.clone()];
+    let effects = reduce(&mut state, press(KeyCode::Enter, KeyModifiers::NONE));
+    let seq = match &effects[0] {
+        Effect::LoadSeasons { seq, .. } => *seq,
+        other => panic!("expected LoadSeasons, got {other:?}"),
+    };
+    assert!(state.library.drill_down.as_ref().unwrap().is_loading);
+
+    let _ = reduce(
+        &mut state,
+        Action::SeasonsLoaded {
+            seq,
+            vod_id: vod.id.clone(),
+            result: Err(DomainError::IncompleteCatalog(
+                "exceeded pagination safety cap".to_owned(),
+            )),
+        },
+    );
+    let drill = state.library.drill_down.as_ref().unwrap();
+    assert!(
+        !drill.is_loading,
+        "SeasonsLoaded(Err) must clear is_loading"
+    );
+    assert!(
+        drill
+            .last_error
+            .as_deref()
+            .is_some_and(|e| e.contains("pagination safety cap")),
+        "expected last_error set"
+    );
+    assert!(state
+        .toasts
+        .iter()
+        .any(|t| t.level == ToastLevel::Danger && t.message.contains("pagination safety cap")));
+
+    let ep_seq = state.next_seq();
+    state.library.drill_down.as_mut().unwrap().is_loading = true;
+    let _ = reduce(
+        &mut state,
+        Action::EpisodesLoaded {
+            seq: ep_seq,
+            season_id: "s1".to_owned(),
+            result: Err(DomainError::DuplicateEpisode(1)),
+        },
+    );
+    assert!(
+        !state.library.drill_down.as_ref().unwrap().is_loading,
+        "EpisodesLoaded(Err) must clear is_loading"
+    );
+
+    let cat_seq = state.next_seq();
+    state.library.is_loading = true;
+    let _ = reduce(
+        &mut state,
+        Action::CatalogPageLoaded {
+            seq: cat_seq,
+            append: false,
+            result: Err(DomainError::Network("timeout".to_owned())),
+        },
+    );
+    assert!(!state.library.is_loading);
+}
+
+#[test]
+fn series_tree_renders_error_and_empty_states_without_stuck_loading_text() {
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+
+    let mut state = AppState::new(ThemeMode::Dark);
+    let vod = sample_vod("24344", "Anupama", VodKind::Series);
+    state.library.drill_down = Some(app_tui::state::SeriesDrillDown::new(vod));
+    let mut term = Terminal::new(TestBackend::new(100, 24)).unwrap();
+
+    term.draw(|f| app_tui::components::render(f, &mut state))
+        .unwrap();
+    let empty_text: String = term
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .map(ratatui::buffer::Cell::symbol)
+        .collect();
+    assert!(!empty_text.contains("Loading seasons..."));
+    assert!(empty_text.contains("No seasons found"));
+
+    state.library.drill_down.as_mut().unwrap().last_error =
+        Some("exceeded pagination safety cap".to_owned());
+    term.draw(|f| app_tui::components::render(f, &mut state))
+        .unwrap();
+    let err_text: String = term
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .map(ratatui::buffer::Cell::symbol)
+        .collect();
+    assert!(err_text.contains("exceeded pagination safety cap"));
+}

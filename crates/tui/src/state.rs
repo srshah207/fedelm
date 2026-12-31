@@ -142,6 +142,7 @@ pub struct SeriesDrillDown {
     pub selected_episode_ids: BTreeSet<String>,
     pub tree_state: TreeState<String>,
     pub is_loading: bool,
+    pub last_error: Option<String>,
 }
 
 impl SeriesDrillDown {
@@ -155,6 +156,7 @@ impl SeriesDrillDown {
             selected_episode_ids: BTreeSet::new(),
             tree_state: TreeState::default(),
             is_loading: false,
+            last_error: None,
         }
     }
 }

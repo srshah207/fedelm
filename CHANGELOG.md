@@ -3,6 +3,15 @@
 All notable changes to Fedelm are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] — 2026-12-30
+
+### Fixed
+
+- Raised VOD hierarchy pagination safety cap (`50 -> 300` pages), requested `max_page_items=100`, and fetched remaining pages concurrently (`buffer_unordered(4)`) so long series with 2,000+ episodes load cleanly on 14-item-per-page Stalker portals.
+- Computed catalog `has_more` using server-reported `max_page_items` instead of assuming requested `page_size` so Library pagination no longer stops early on clamped portals.
+- Handled `CategoriesLoaded`, `CatalogPageLoaded`, `SeasonsLoaded`, `EpisodesLoaded`, and `FilesLoaded` errors in the TUI reducer so `is_loading` clears and error toasts display instead of spinning forever.
+- Replaced hardcoded `"Loading seasons..."` empty text in `series_tree` with distinct loading, error, and empty states.
+
 ## [0.2.1] — 2026-12-29
 
 ### Added

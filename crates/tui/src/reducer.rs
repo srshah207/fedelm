@@ -76,26 +76,65 @@ fn reduce_backend_action(state: &mut AppState, action: Action) -> Vec<Effect> {
         Action::CategoriesLoaded {
             result: Ok(cats), ..
         } => state.library.categories = cats,
+        Action::CategoriesLoaded {
+            result: Err(err), ..
+        } => state.push_toast(ToastLevel::Danger, err.to_string()),
         Action::CatalogPageLoaded {
             seq,
             append,
             result: Ok(page),
         } if seq == state.request_seq => apply_catalog_page(state, append, page),
-        Action::SeasonsLoaded {
+        Action::CatalogPageLoaded {
             seq,
+            result: Err(err),
+            ..
+        } if seq == state.request_seq => {
+            state.library.is_loading = false;
+            state.push_toast(ToastLevel::Danger, err.to_string());
+        }
+        Action::SeasonsLoaded {
             vod_id,
             result: Ok(seasons),
-        } if seq == state.request_seq => apply_seasons(state, &vod_id, seasons),
+            ..
+        } => apply_seasons(state, &vod_id, seasons),
+        Action::SeasonsLoaded {
+            vod_id,
+            result: Err(err),
+            ..
+        } => {
+            if let Some(drill) = state
+                .library
+                .drill_down
+                .as_mut()
+                .filter(|d| d.vod.id == vod_id)
+            {
+                drill.is_loading = false;
+                drill.last_error = Some(err.to_string());
+            }
+            state.push_toast(ToastLevel::Danger, err.to_string());
+        }
         Action::EpisodesLoaded {
-            seq,
             season_id,
             result: Ok(episodes),
-        } if seq == state.request_seq => apply_episodes(state, season_id, episodes),
+            ..
+        } => apply_episodes(state, season_id, episodes),
         Action::FilesLoaded {
-            seq,
             episode_id,
             result: Ok(files),
-        } if seq == state.request_seq => apply_files(state, episode_id, files),
+            ..
+        } => apply_files(state, episode_id, files),
+        Action::EpisodesLoaded {
+            result: Err(err), ..
+        }
+        | Action::FilesLoaded {
+            result: Err(err), ..
+        } => {
+            if let Some(drill) = &mut state.library.drill_down {
+                drill.is_loading = false;
+                drill.last_error = Some(err.to_string());
+            }
+            state.push_toast(ToastLevel::Danger, err.to_string());
+        }
         Action::TestConnStep(step) => {
             if let Some(ModalState::TestConnection(modal)) = &mut state.modal {
                 modal.apply_step(step);
@@ -217,6 +256,7 @@ fn apply_episodes(
 ) {
     if let Some(drill) = &mut state.library.drill_down {
         drill.is_loading = false;
+        drill.last_error = None;
         drill.episodes_by_season.insert(season_id, episodes);
     }
 }
@@ -224,6 +264,7 @@ fn apply_episodes(
 fn apply_files(state: &mut AppState, episode_id: String, files: Vec<app_domain::vod::MediaFile>) {
     if let Some(drill) = &mut state.library.drill_down {
         drill.is_loading = false;
+        drill.last_error = None;
         drill.files_by_episode.insert(episode_id, files);
     }
 }
@@ -327,6 +368,7 @@ fn apply_seasons(state: &mut AppState, vod_id: &str, seasons: Vec<app_domain::vo
         .filter(|d| d.vod.id == vod_id)
     {
         drill.is_loading = false;
+        drill.last_error = None;
         drill.seasons = seasons;
         if let Some(first) = drill.seasons.first() {
             drill.tree_state.select(vec![format!("s:{}", first.id)]);

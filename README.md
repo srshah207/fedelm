@@ -9,7 +9,7 @@
 
   <p>
     <img alt="Rust 1.89+" src="https://img.shields.io/badge/Rust-1.89%2B-orange?style=flat-square&amp;logo=rust">
-    <img alt="Version v0.2.1" src="https://img.shields.io/badge/version-v0.2.1-0A84FF?style=flat-square">
+    <img alt="Version v0.2.2" src="https://img.shields.io/badge/version-v0.2.2-0A84FF?style=flat-square">
     <img alt="License MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-30D158?style=flat-square">
     <img alt="Zero Unsafe Code" src="https://img.shields.io/badge/unsafe-0%20(%23!%5Bforbid%5D)-30D158?style=flat-square">
     <img alt="Cross-OS" src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-5AC8FA?style=flat-square">
@@ -76,7 +76,7 @@ Package-manager automation manifests are included for Homebrew, WinGet, and Scoo
 
 ## Why Fedelm?
 
-| Capability | Fedelm (`v0.2.1`) | Typical Python / CLI Stalker Scripts |
+| Capability | Fedelm (`v0.2.2`) | Typical Python / CLI Stalker Scripts |
 | --- | --- | --- |
 | **Workspace UX** | Three-pane spatial workspace, full mouse support, Command Palette (`Ctrl+K`), Studio Dark/Light themes, shimmer skeletons | Flags only; stalls on large catalogs |
 | **Parallel Engine** | Up to 16 work-stealing byte streams, zero-copy offset writer actor, adaptive `429`/`456`/`458` step-down, live `Sparkline` | Sequential streams or fixed batches |

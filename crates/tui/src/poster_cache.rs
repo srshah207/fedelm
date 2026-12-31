@@ -2,11 +2,12 @@
 //! WHY:  Keeps `TestBackend` snapshots deterministic and bounds decoded image RAM to 24 posters.
 //! FLOW: URL + raw bytes (`spawn_blocking`, bounded decode) -> `StatefulProtocol` in `PosterCache`.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use app_domain::value_objects::MediaUrl;
 
 pub const MAX_CACHED_POSTERS: usize = 24;
+pub const MAX_FAILED_POSTERS: usize = 256;
 pub const MAX_POSTER_BYTES: usize = 4 * 1024 * 1024;
 pub const MAX_POSTER_DIMENSION: u32 = 2048;
 pub const MAX_POSTER_ALLOC_BYTES: u64 = 32 * 1024 * 1024;
@@ -70,6 +71,7 @@ pub struct PosterCache {
     picker: Option<ratatui_image::picker::Picker>,
     order: VecDeque<String>,
     entries: HashMap<String, ratatui_image::protocol::StatefulProtocol>,
+    failed: HashSet<String>,
 }
 
 #[cfg(feature = "poster-preview")]
@@ -100,6 +102,7 @@ impl PosterCache {
             picker: None,
             order: VecDeque::new(),
             entries: HashMap::new(),
+            failed: HashSet::new(),
         }
     }
 
@@ -111,6 +114,7 @@ impl PosterCache {
             picker: Some(ratatui_image::picker::Picker::halfblocks()),
             order: VecDeque::new(),
             entries: HashMap::new(),
+            failed: HashSet::new(),
         }
     }
 
@@ -124,6 +128,7 @@ impl PosterCache {
             picker: Some(picker),
             order: VecDeque::new(),
             entries: HashMap::new(),
+            failed: HashSet::new(),
         }
     }
 
@@ -140,6 +145,18 @@ impl PosterCache {
     #[must_use]
     pub fn contains(&self, url: &MediaUrl) -> bool {
         self.entries.contains_key(url.as_str())
+    }
+
+    #[must_use]
+    pub fn is_failed(&self, url: &MediaUrl) -> bool {
+        self.failed.contains(url.as_str())
+    }
+
+    pub fn mark_failed(&mut self, url: &MediaUrl) {
+        if self.failed.len() >= MAX_FAILED_POSTERS {
+            self.failed.clear();
+        }
+        self.failed.insert(url.as_str().to_owned());
     }
 
     pub fn insert_decoded(&mut self, url: &MediaUrl, dyn_img: image::DynamicImage) {
@@ -198,4 +215,11 @@ impl PosterCache {
     pub const fn contains(&self, _url: &MediaUrl) -> bool {
         false
     }
+
+    #[must_use]
+    pub const fn is_failed(&self, _url: &MediaUrl) -> bool {
+        false
+    }
+
+    pub fn mark_failed(&mut self, _url: &MediaUrl) {}
 }

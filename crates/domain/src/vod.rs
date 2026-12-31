@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::stalker_codec::serde_stalker;
-use crate::value_objects::{MediaUrl, QualityHeight};
+use crate::value_objects::{MediaUrl, PortalUrl, QualityHeight};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -173,6 +173,18 @@ struct RawVodItem {
     #[serde(default)]
     screenshot_uri: Option<String>,
     #[serde(default)]
+    screenshot: Option<String>,
+    #[serde(default)]
+    pic: Option<String>,
+    #[serde(default)]
+    poster: Option<String>,
+    #[serde(default)]
+    poster_uri: Option<String>,
+    #[serde(default)]
+    cover: Option<String>,
+    #[serde(default)]
+    logo: Option<String>,
+    #[serde(default)]
     added: Option<String>,
     #[serde(default)]
     imdb_id: Option<Value>,
@@ -183,6 +195,15 @@ struct RawVodItem {
 /// Parses a single Stalker VOD JSON object tolerantly, preserving valid fields.
 #[must_use]
 pub fn parse_vod_item_value(value: &Value) -> Option<VodItem> {
+    parse_vod_item_value_with_base(value, None)
+}
+
+/// Parses a Stalker VOD JSON object and resolves relative poster paths against `base_portal_url`.
+#[must_use]
+pub fn parse_vod_item_value_with_base(
+    value: &Value,
+    base_portal_url: Option<&PortalUrl>,
+) -> Option<VodItem> {
     let raw: RawVodItem = serde_json::from_value(value.clone()).ok()?;
     let legacy_series_episodes = parse_legacy_series_list(raw.series.as_ref());
     let kind = if raw.is_series || !legacy_series_episodes.is_empty() {
@@ -190,12 +211,7 @@ pub fn parse_vod_item_value(value: &Value) -> Option<VodItem> {
     } else {
         VodKind::Movie
     };
-    let poster_url = raw
-        .screenshot_uri
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(|s| MediaUrl::parse(s).ok());
+    let poster_url = resolve_poster_url(&raw, base_portal_url);
     let cmd = raw
         .cmd
         .map(|s| s.trim().to_owned())
@@ -270,6 +286,29 @@ fn split_csv(raw: Option<&str>) -> Vec<String> {
         .filter(|s| !s.is_empty())
         .map(ToOwned::to_owned)
         .collect()
+}
+
+fn resolve_poster_url(raw: &RawVodItem, base_portal_url: Option<&PortalUrl>) -> Option<MediaUrl> {
+    let candidates = [
+        raw.screenshot_uri.as_deref(),
+        raw.screenshot.as_deref(),
+        raw.pic.as_deref(),
+        raw.poster.as_deref(),
+        raw.poster_uri.as_deref(),
+        raw.cover.as_deref(),
+        raw.logo.as_deref(),
+    ];
+    let candidate = candidates
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .find(|s| !s.is_empty())?;
+    if let Ok(url) = MediaUrl::parse(candidate) {
+        return Some(url);
+    }
+    base_portal_url
+        .and_then(|base| base.as_url().join(candidate).ok())
+        .and_then(|joined| MediaUrl::parse(joined.as_str()).ok())
 }
 
 fn non_empty(raw: Option<String>) -> Option<String> {

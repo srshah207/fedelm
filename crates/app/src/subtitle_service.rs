@@ -238,12 +238,48 @@ impl SubtitleService {
         offset_ms: i64,
         cancel: &CancellationToken,
     ) -> (Vec<ExternalSubtitleInput>, Vec<String>) {
+        self.resolve_subtitles_with_covered_langs(
+            raw_video,
+            sub_dir,
+            policy,
+            requested_langs,
+            meta,
+            embedded_subs,
+            sidecars,
+            &[],
+            offset_ms,
+            cancel,
+        )
+        .await
+    }
+
+    /// Resolves sidecar and `OpenSubtitles` tracks while treating `extra_covered_langs` as already supplied.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn resolve_subtitles_with_covered_langs(
+        &self,
+        raw_video: &Path,
+        sub_dir: &Path,
+        policy: SubtitlePolicy,
+        requested_langs: &[SubtitleLanguage],
+        meta: &SubtitleVideoMeta,
+        embedded_subs: &[StreamSubtitleInfo],
+        sidecars: &[ProviderSubtitleHint],
+        extra_covered_langs: &[String],
+        offset_ms: i64,
+        cancel: &CancellationToken,
+    ) -> (Vec<ExternalSubtitleInput>, Vec<String>) {
         if policy == SubtitlePolicy::Off {
             return (Vec::new(), Vec::new());
         }
         let mut tracks = Vec::new();
         let mut warnings = Vec::new();
         let mut covered_langs = HashSet::<String>::new();
+
+        for code in extra_covered_langs {
+            if let Ok(lang) = SubtitleLanguage::parse(code) {
+                covered_langs.insert(lang.iso639_2().to_owned());
+            }
+        }
 
         for sub in embedded_subs {
             if sub.is_mp4_text_convertible() {

@@ -119,6 +119,7 @@ fn handle_catalog_key(state: &mut AppState, key: KeyEvent) -> Vec<Effect> {
             maybe_prefetch_next_page(state)
         }
         KeyCode::Enter | KeyCode::Right => enter_selected_item(state),
+        KeyCode::Char('p') => trigger_play_selected(state),
         KeyCode::Char('d') => open_download_modal(state),
         _ => Vec::new(),
     }
@@ -189,6 +190,7 @@ fn handle_tree_key(state: &mut AppState, key: KeyEvent) -> Vec<Effect> {
             select_all_episodes_in_current_season(state);
             Vec::new()
         }
+        KeyCode::Char('p') => trigger_play_selected(state),
         KeyCode::Char('d') => open_download_modal(state),
         _ => Vec::new(),
     }
@@ -269,6 +271,59 @@ fn toggle_selected_episode_checkbox(state: &mut AppState) {
             }
         }
     }
+}
+
+/// Launches local verified file (if downloaded) or live stream URL in external media player.
+pub fn trigger_play_selected(state: &mut AppState) -> Vec<Effect> {
+    if let Some(drill) = &state.library.drill_down {
+        let selected = drill.tree_state.selected();
+        if let (Some(s_key), Some(e_key)) = (selected.first(), selected.get(1)) {
+            if let (Some(season_id), Some(ep_id)) =
+                (s_key.strip_prefix("s:"), e_key.strip_prefix("e:"))
+            {
+                let season = drill.seasons.iter().find(|s| s.id == season_id).cloned();
+                let episode = drill
+                    .episodes_by_season
+                    .get(season_id)
+                    .and_then(|eps| eps.iter().find(|e| e.id == ep_id))
+                    .cloned();
+                if let (Some(season), Some(episode)) = (season, episode) {
+                    let local_path = state
+                        .downloads
+                        .verified_job_for_vod(&drill.vod.id)
+                        .map(|j| j.output_path.clone());
+                    return vec![Effect::PlayVod {
+                        vod: Box::new(drill.vod.clone()),
+                        season: Some(season),
+                        episode: Some(episode),
+                        local_path,
+                    }];
+                }
+            }
+        }
+        state.push_toast(
+            ToastLevel::Info,
+            "Select an episode and press p to play live",
+        );
+        return Vec::new();
+    }
+
+    let Some(item) = state.library.items.get(state.library.selected_row).cloned() else {
+        return Vec::new();
+    };
+    let local_path = state
+        .downloads
+        .verified_job_for_vod(&item.id)
+        .map(|j| j.output_path.clone());
+    if item.kind == VodKind::Series && local_path.is_none() {
+        return enter_selected_item(state);
+    }
+    vec![Effect::PlayVod {
+        vod: Box::new(item),
+        season: None,
+        episode: None,
+        local_path,
+    }]
 }
 
 fn select_all_episodes_in_current_season(state: &mut AppState) {

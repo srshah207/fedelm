@@ -205,3 +205,131 @@ fn ffmpeg_install_hint_is_os_parameterized() {
         "sudo apt install ffmpeg"
     );
 }
+
+#[test]
+fn poster_loaded_error_marks_failed_and_renders_no_poster() {
+    use app_domain::error::DomainError;
+    use app_domain::vod::{VodItem, VodKind};
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+
+    let mut state = AppState::new(ThemeMode::Dark);
+    state.poster_cache = PosterCache::halfblocks_for_test();
+    let url = MediaUrl::parse("https://cdn.example.test/missing.jpg").expect("url");
+    state.library.items = vec![VodItem {
+        id: "1".to_owned(),
+        name: "Poster Test".to_owned(),
+        kind: VodKind::Movie,
+        year: Some(2024),
+        rating: Some(7.5),
+        genres: vec![],
+        director: None,
+        actors: vec![],
+        description: None,
+        poster_url: Some(url.clone()),
+        added_at: None,
+        cmd: None,
+        legacy_series_episodes: vec![],
+        imdb_id: None,
+        tmdb_id: None,
+    }];
+
+    let _ = reduce(
+        &mut state,
+        Action::PosterLoaded {
+            url: url.clone(),
+            result: Err(DomainError::Network("poster HTTP 404".to_owned())),
+        },
+    );
+    assert!(state.poster_cache.is_failed(&url));
+
+    let mut term = Terminal::new(TestBackend::new(120, 32)).expect("term");
+    term.draw(|f| app_tui::components::render(f, &mut state))
+        .expect("draw");
+    let screen: String = term
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .map(ratatui::buffer::Cell::symbol)
+        .collect();
+    assert!(!screen.contains("Loading poster..."));
+    assert!(screen.contains("[ No Poster ]"));
+}
+
+#[test]
+fn press_p_on_movie_emits_play_vod_and_modal_uses_selected_season() {
+    use app_domain::vod::{Episode, VodItem, VodKind};
+    use app_tui::state::SeriesDrillDown;
+
+    let mut state = AppState::new(ThemeMode::Dark);
+    let pid = Uuid::new_v4();
+    state.providers = vec![sample_provider(pid, "Home")];
+    state.active_provider_id = Some(pid);
+
+    let movie = VodItem {
+        id: "m1".to_owned(),
+        name: "Sample Movie".to_owned(),
+        kind: VodKind::Movie,
+        year: Some(2025),
+        rating: Some(8.0),
+        genres: vec![],
+        director: None,
+        actors: vec![],
+        description: None,
+        poster_url: None,
+        added_at: None,
+        cmd: Some("/media/m1.mpg".to_owned()),
+        legacy_series_episodes: vec![],
+        imdb_id: None,
+        tmdb_id: None,
+    };
+    state.library.items = vec![movie.clone()];
+    let effects = reduce(&mut state, press(KeyCode::Char('p'), KeyModifiers::NONE));
+    assert!(effects
+        .iter()
+        .any(|e| matches!(e, Effect::PlayVod { vod, episode: None, .. } if vod.id == "m1")));
+
+    // Multi-season selection: selecting Season 2 must prefill Season 2 (not Season 1).
+    let mut series = movie;
+    series.id = "s99".to_owned();
+    series.kind = VodKind::Series;
+    let mut drill = SeriesDrillDown::new(series);
+    let s1 = Season {
+        id: "sec1".to_owned(),
+        video_id: "s99".to_owned(),
+        name: "Season 1".to_owned(),
+        number: 1,
+    };
+    let s2 = Season {
+        id: "sec2".to_owned(),
+        video_id: "s99".to_owned(),
+        name: "Season 2".to_owned(),
+        number: 2,
+    };
+    drill.seasons = vec![s1, s2];
+    drill.episodes_by_season.insert(
+        "sec2".to_owned(),
+        vec![Episode {
+            id: "ep201".to_owned(),
+            video_id: "s99".to_owned(),
+            season_id: "sec2".to_owned(),
+            number: 1,
+            name: "S2 Premiere".to_owned(),
+            cmd: "/ep201".to_owned(),
+            protocol: "http".to_owned(),
+        }],
+    );
+    drill.tree_state.select(vec!["s:sec2".to_owned()]);
+    state.library.drill_down = Some(drill);
+
+    let _ = reduce(&mut state, press(KeyCode::Char('d'), KeyModifiers::NONE));
+    match &state.modal {
+        Some(ModalState::DownloadOptions(opts)) => {
+            assert_eq!(opts.season_number, Some(2));
+            assert_eq!(opts.candidates.len(), 1);
+            assert_eq!(opts.candidates[0].season_number, 2);
+        }
+        other => panic!("expected DownloadOptions modal, got {other:?}"),
+    }
+}

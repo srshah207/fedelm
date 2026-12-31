@@ -22,6 +22,7 @@ pub enum HitTarget {
     SortPill,
     BackToCatalog,
     InspectorSeasonsBtn,
+    InspectorPlayBtn,
     InspectorDownloadBtn,
     InspectorEmbedSubsBtn,
     InspectorToggle,

@@ -3,42 +3,42 @@ source: crates/tui/tests/snapshots_slice5.rs
 expression: rendered
 ---
  ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
-╭ Browse ──────────────╮╭ Library ─────────────────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────╮
-│ PROVIDERS            ││ Search VOD titles...                                       Sort: Added ▼ ││╭────────────────────────────────────╮│
-│ ● Living Room        ││──────────────────────────────────────────────────────────────────────────│││                                    ││
-│ + Add Provider       ││Title                                  Kind     Year   ★      Added       │││                                    ││
-│                      ││▸ Shaque: Trust No One                 Series   2024   8.2    2026-12-20  │││            [ No Poster ]           ││
-│ LIBRARY              ││  Dune: Part Two                       Movie    2024   8.6    2026-12-18  │││                                    ││
-│ ▸ All VOD            ││                                                                          │││                                    ││
-│   Series             ││                                                                          ││╰────────────────────────────────────╯│
-│   Movies             ││                                                                          ││Shaque: Trust No One                  │
-│                      ││                                                                          ││2024 · ★ 8.2 · Series                 │
-│ CATEGORIES           ││                                                                          ││────────────────────────────────────  │
-│  All Categories      ││                                                                          ││Genre:    Thriller, Drama             │
-│  Web Series          ││  ╭ Test Connection · Bad Endpoint ────────────────────────────────────────────────────╮anya Mehta                │
-│                      ││  │ ✓ Endpoint & Policy Validation              1 ms  URL & MAC policy valid           │ea Sen, Kabir Roy         │
-│                      ││  │ ✗ Network Reachability & Redirect Guard    25 ms  portal redirected (HTTP 302); v… │26-12-20                  │
-│                      ││  │ – STB Handshake & Session Token                                                    │Verified on disk          │
-│                      ││  │ ○ Device Profile & Auth Verification                                               │g (mov_text)              │
-│                      ││  │ ○ VOD Catalog Probe                                                                │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │Remediation Hint:                                                                   │tive journalist uncovers a│
-│                      ││  │portal redirected (HTTP 302); verify URL ends with /server/load.php, not /c/        │d broadcasts across the   │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                          Retry (r)    Close (Esc)  │                          │
-│                      ││  ╰────────────────────────────────────────────────────────────────────────────────────╯                          │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││ Showing 2 of 1420 · Page 1                                               ││ + Embed Subs          ⬇ Download (d) │
-╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
+╭ Browse ────────────╮╭ Library ───────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────────────────╮
+│ PROVIDERS          ││ Search VOD titles...                             Sort: Added ▼ ││╭────────────────────────────────────────────────╮│
+│ ● Living Room      ││────────────────────────────────────────────────────────────────│││                                                ││
+│ + Add Provider     ││Title                        Kind     Year   ★      Added       │││                                                ││
+│                    ││▸ Shaque: Trust No One       Series   2024   8.2    2026-12-20  │││                                                ││
+│ LIBRARY            ││  Dune: Part Two             Movie    2024   8.6    2026-12-18  │││                                                ││
+│ ▸ All VOD          ││                                                                │││                                                ││
+│   Series           ││                                                                │││                                                ││
+│   Movies           ││                                                                │││                                                ││
+│                    ││                                                                │││                                                ││
+│ CATEGORIES         ││                                                                │││                  [ No Poster ]                 ││
+│  All Categories    ││                                                                │││                                                ││
+│  Web Series        ││    ╭ Test Connection · Bad Endpoint ────────────────────────────────────────────────────╮                         ││
+│                    ││    │ ✓ Endpoint & Policy Validation              1 ms  URL & MAC policy valid           │                         ││
+│                    ││    │ ✗ Network Reachability & Redirect Guard    25 ms  portal redirected (HTTP 302); v… │                         ││
+│                    ││    │ – STB Handshake & Session Token                                                    │                         ││
+│                    ││    │ ○ Device Profile & Auth Verification                                               │                         ││
+│                    ││    │ ○ VOD Catalog Probe                                                                │                         ││
+│                    ││    │                                                                                    │─────────────────────────╯│
+│                    ││    │Remediation Hint:                                                                   │                         ▲│
+│                    ││    │portal redirected (HTTP 302); verify URL ends with /server/load.php, not /c/        │                         █│
+│                    ││    │                                                                                    │──────────────────────── █│
+│                    ││    │                                                                                    │a                        █│
+│                    ││    │                                                                                    │                         █│
+│                    ││    │                                                                                    │r Roy                    █│
+│                    ││    │                                                          Retry (r)    Close (Esc)  │                         █│
+│                    ││    ╰────────────────────────────────────────────────────────────────────────────────────╯disk                     █│
+│                    ││                                                                ││Subs:     eng (mov_text)                         █│
+│                    ││                                                                ││                                                 █│
+│                    ││                                                                ││SYNOPSIS                                         █│
+│                    ││                                                                ││An investigative journalist uncovers a web of    █│
+│                    ││                                                                ││forged broadcasts across the city.               ║│
+│                    ││                                                                ││                                                 ▼│
+│                    ││                                                                ││◄███████████████████████████████████████████████► │
+│                    ││                                                                ││                                                  │
+│                    ││ Showing 2 of 1420 · Page 1                                     ││ ▶ Play (p)   + Embed Subs   ⬇ DL (d)             │
+╰────────────────────╯╰────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────╯
  ○ Idle · 0 active downloads                                                                                                                
  Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Palette · ? Help

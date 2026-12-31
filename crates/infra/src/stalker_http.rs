@@ -14,7 +14,7 @@ use app_domain::stalker_codec::{
 };
 use app_domain::value_objects::{MacAddress, MediaUrl, PortalUrl};
 use app_domain::vod::{
-    parse_vod_item_value, CatalogPage, CatalogQuery, Category, Episode, MediaFile, Season,
+    parse_vod_item_value_with_base, CatalogPage, CatalogQuery, Category, Episode, MediaFile, Season,
 };
 use async_trait::async_trait;
 use futures::stream::{self, StreamExt};
@@ -715,7 +715,11 @@ impl StalkerPortalPort for StalkerHttpAdapter {
         let items: Vec<_> = js
             .get("data")
             .and_then(Value::as_array)
-            .map(|arr| arr.iter().filter_map(parse_vod_item_value).collect())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| parse_vod_item_value_with_base(v, Some(&self.portal_url)))
+                    .collect()
+            })
             .unwrap_or_default();
         let effective_page_size = parse_json_u64(js.get("max_page_items"))
             .filter(|&n| n > 0)

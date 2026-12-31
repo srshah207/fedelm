@@ -18,113 +18,104 @@
     <rect x="756.4" y="62.0" width="319.5" height="17.9" fill="#252528"/>
     <rect x="1075.6" y="62.0" width="126.3" height="17.9" fill="#323236"/>
     <rect x="1201.6" y="62.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="79.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="79.5" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="97.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="244.0" y="97.0" width="176.7" height="17.9" fill="#323236"/>
-    <rect x="739.6" y="97.0" width="126.3" height="17.9" fill="#323236"/>
-    <rect x="874.0" y="97.0" width="336.3" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="79.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="79.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="97.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="227.2" y="97.0" width="176.7" height="17.9" fill="#323236"/>
+    <rect x="638.8" y="97.0" width="126.3" height="17.9" fill="#323236"/>
+    <rect x="773.2" y="97.0" width="437.1" height="17.9" fill="#252528"/>
     <rect x="34.0" y="114.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="42.4" y="114.5" width="185.1" height="17.9" fill="#323236"/>
-    <rect x="227.2" y="114.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="114.5" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="132.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="132.0" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="149.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="244.0" y="149.5" width="621.9" height="17.9" fill="#0A84FF"/>
-    <rect x="874.0" y="149.5" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="167.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="167.0" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="184.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="184.5" width="336.3" height="17.9" fill="#252528"/>
+    <rect x="42.4" y="114.5" width="168.3" height="17.9" fill="#323236"/>
+    <rect x="210.4" y="114.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="114.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="132.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="132.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="149.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="227.2" y="149.5" width="537.9" height="17.9" fill="#0A84FF"/>
+    <rect x="773.2" y="149.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="167.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="167.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="184.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="184.5" width="437.1" height="17.9" fill="#252528"/>
     <rect x="34.0" y="202.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="42.4" y="202.0" width="185.1" height="17.9" fill="#323236"/>
-    <rect x="227.2" y="202.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="202.0" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="219.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="219.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="219.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="237.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="237.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="237.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="254.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="254.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="254.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="272.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="272.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="272.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="42.4" y="202.0" width="168.3" height="17.9" fill="#323236"/>
+    <rect x="210.4" y="202.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="202.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="219.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="219.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="237.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="237.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="254.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="254.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="272.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="272.0" width="437.1" height="17.9" fill="#252528"/>
     <rect x="34.0" y="289.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="42.4" y="289.5" width="185.1" height="17.9" fill="#323236"/>
-    <rect x="227.2" y="289.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="289.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="289.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="307.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="307.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="307.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="324.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="324.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="324.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="342.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="342.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="342.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="359.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="359.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="359.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="377.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="377.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="377.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="394.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="394.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="394.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="412.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="412.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="412.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="429.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="429.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="429.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="447.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="447.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="447.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="464.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="464.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="464.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="482.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="482.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="482.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="499.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="499.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="499.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="517.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="517.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="517.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="534.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="534.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="534.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="552.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="552.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="552.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="569.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="569.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="569.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="587.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="587.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="587.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="604.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="604.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="604.5" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="622.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="622.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="1201.6" y="622.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="639.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="639.5" width="336.3" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="657.0" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="657.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="882.4" y="657.0" width="134.7" height="17.9" fill="#323236"/>
-    <rect x="1016.8" y="657.0" width="50.7" height="17.9" fill="#252528"/>
-    <rect x="1067.2" y="657.0" width="134.7" height="17.9" fill="#0A84FF"/>
+    <rect x="42.4" y="289.5" width="168.3" height="17.9" fill="#323236"/>
+    <rect x="210.4" y="289.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="289.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="307.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="307.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="324.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="324.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="342.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="342.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="359.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="359.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="377.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="377.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="394.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="394.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="394.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="412.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="412.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="412.0" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="429.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="429.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="429.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="447.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="447.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="447.0" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="464.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="464.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="464.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="482.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="482.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="482.0" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="499.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="499.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="499.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="517.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="517.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="517.0" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="534.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="534.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="534.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="552.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="552.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="552.0" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="569.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="569.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="569.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="587.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="587.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="587.0" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="604.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="604.5" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1193.2" y="604.5" width="17.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="622.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="622.0" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="639.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="639.5" width="437.1" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="657.0" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="657.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="781.6" y="657.0" width="101.1" height="17.9" fill="#0A84FF"/>
+    <rect x="882.4" y="657.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="890.8" y="657.0" width="117.9" height="17.9" fill="#323236"/>
+    <rect x="1008.4" y="657.0" width="8.7" height="17.9" fill="#252528"/>
+    <rect x="1016.8" y="657.0" width="185.1" height="17.9" fill="#323236"/>
     <rect x="1201.6" y="657.0" width="8.7" height="17.9" fill="#252528"/>
-    <rect x="34.0" y="674.5" width="201.9" height="17.9" fill="#252528"/>
-    <rect x="874.0" y="674.5" width="336.3" height="17.9" fill="#252528"/>
+    <rect x="34.0" y="674.5" width="185.1" height="17.9" fill="#252528"/>
+    <rect x="773.2" y="674.5" width="437.1" height="17.9" fill="#252528"/>
     <rect x="34.0" y="692.0" width="1176.3" height="17.9" fill="#323236"/>
   </g>
   <g font-family="'JetBrains Mono', 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
@@ -140,265 +131,272 @@
     <text x="1075.6" y="75.4" fill="#98989D"> Ctrl+K Search </text>
     <text x="34.0" y="92.9" fill="#3A3A3C">╭</text>
     <text x="42.4" y="92.9" fill="#98989D" font-weight="700"> Browse </text>
-    <text x="109.6" y="92.9" fill="#3A3A3C">──────────────╮</text>
-    <text x="235.6" y="92.9" fill="#0A84FF">╭</text>
-    <text x="244.0" y="92.9" fill="#F5F5F7" font-weight="700"> Library </text>
-    <text x="319.6" y="92.9" fill="#0A84FF">─────────────────────────────────────────────────────────────────╮</text>
-    <text x="874.0" y="92.9" fill="#3A3A3C">╭</text>
-    <text x="882.4" y="92.9" fill="#98989D" font-weight="700"> Inspector </text>
-    <text x="974.8" y="92.9" fill="#3A3A3C">───────────────────────────╮</text>
+    <text x="109.6" y="92.9" fill="#3A3A3C">────────────╮</text>
+    <text x="218.8" y="92.9" fill="#0A84FF">╭</text>
+    <text x="227.2" y="92.9" fill="#F5F5F7" font-weight="700"> Library </text>
+    <text x="302.8" y="92.9" fill="#0A84FF">───────────────────────────────────────────────────────╮</text>
+    <text x="773.2" y="92.9" fill="#3A3A3C">╭</text>
+    <text x="781.6" y="92.9" fill="#98989D" font-weight="700"> Inspector </text>
+    <text x="874.0" y="92.9" fill="#3A3A3C">───────────────────────────────────────╮</text>
     <text x="34.0" y="110.4" fill="#3A3A3C">│</text>
-    <text x="42.4" y="110.4" fill="#636366" font-weight="700"> PROVIDERS            </text>
-    <text x="227.2" y="110.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="110.4" fill="#0A84FF">│</text>
-    <text x="244.0" y="110.4" fill="#636366"> Search VOD titles...</text>
-    <text x="739.6" y="110.4" fill="#98989D"> Sort: Added ▼ </text>
-    <text x="865.6" y="110.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="110.4" fill="#3A3A3C">│╭────────────────────────────────────╮│</text>
+    <text x="42.4" y="110.4" fill="#636366" font-weight="700"> PROVIDERS          </text>
+    <text x="210.4" y="110.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="110.4" fill="#0A84FF">│</text>
+    <text x="227.2" y="110.4" fill="#636366"> Search VOD titles...</text>
+    <text x="638.8" y="110.4" fill="#98989D"> Sort: Added ▼ </text>
+    <text x="764.8" y="110.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="110.4" fill="#3A3A3C">│╭────────────────────────────────────────────────╮│</text>
     <text x="34.0" y="127.9" fill="#3A3A3C">│</text>
     <text x="50.8" y="127.9" fill="#30D158">●</text>
-    <text x="59.2" y="127.9" fill="#F5F5F7"> Living Room 4K     </text>
-    <text x="227.2" y="127.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="127.9" fill="#0A84FF">│</text>
-    <text x="244.0" y="127.9" fill="#3A3A3C">──────────────────────────────────────────────────────────────────────────</text>
-    <text x="865.6" y="127.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="127.9" fill="#3A3A3C">││</text>
+    <text x="59.2" y="127.9" fill="#F5F5F7"> Living Room 4K   </text>
+    <text x="210.4" y="127.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="127.9" fill="#0A84FF">│</text>
+    <text x="227.2" y="127.9" fill="#3A3A3C">────────────────────────────────────────────────────────────────</text>
+    <text x="764.8" y="127.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="127.9" fill="#3A3A3C">││</text>
     <text x="1193.2" y="127.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="145.4" fill="#3A3A3C">│</text>
     <text x="50.8" y="145.4" fill="#30D158">●</text>
-    <text x="59.2" y="145.4" fill="#F5F5F7"> Studio Backup      </text>
-    <text x="227.2" y="145.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="145.4" fill="#0A84FF">│</text>
-    <text x="244.0" y="145.4" fill="#98989D" font-weight="700">Title                                 </text>
-    <text x="571.6" y="145.4" fill="#98989D" font-weight="700">Kind    </text>
-    <text x="647.2" y="145.4" fill="#98989D" font-weight="700">Year  </text>
-    <text x="706.0" y="145.4" fill="#98989D" font-weight="700">★     </text>
-    <text x="764.8" y="145.4" fill="#0A84FF" font-weight="700">Added       </text>
-    <text x="865.6" y="145.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="145.4" fill="#3A3A3C">││</text>
+    <text x="59.2" y="145.4" fill="#F5F5F7"> Studio Backup    </text>
+    <text x="210.4" y="145.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="145.4" fill="#0A84FF">│</text>
+    <text x="227.2" y="145.4" fill="#98989D" font-weight="700">Title                       </text>
+    <text x="470.8" y="145.4" fill="#98989D" font-weight="700">Kind    </text>
+    <text x="546.4" y="145.4" fill="#98989D" font-weight="700">Year  </text>
+    <text x="605.2" y="145.4" fill="#98989D" font-weight="700">★     </text>
+    <text x="664.0" y="145.4" fill="#0A84FF" font-weight="700">Added       </text>
+    <text x="764.8" y="145.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="145.4" fill="#3A3A3C">││</text>
     <text x="1193.2" y="145.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="162.9" fill="#3A3A3C">│</text>
-    <text x="42.4" y="162.9" fill="#0A84FF"> + Add Provider       </text>
-    <text x="227.2" y="162.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="162.9" fill="#0A84FF">│</text>
-    <text x="244.0" y="162.9" fill="#FFFFFF" font-weight="700">▸ Orbital Signal                       Series   2026   9.1    2026-12-28  </text>
-    <text x="865.6" y="162.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="162.9" fill="#3A3A3C">││</text>
-    <text x="890.8" y="162.9" fill="#636366">            [ No Poster ]           </text>
+    <text x="42.4" y="162.9" fill="#0A84FF"> + Add Provider     </text>
+    <text x="210.4" y="162.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="162.9" fill="#0A84FF">│</text>
+    <text x="227.2" y="162.9" fill="#FFFFFF" font-weight="700">▸ Orbital Signal             Series   2026   9.1    2026-12-28  </text>
+    <text x="764.8" y="162.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="162.9" fill="#3A3A3C">││</text>
     <text x="1193.2" y="162.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="180.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="180.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="180.4" fill="#0A84FF">│</text>
-    <text x="244.0" y="180.4" fill="#F5F5F7">  Sintel (4K Remaster)                 Movie    2024   8.7    2026-12-28  </text>
-    <text x="865.6" y="180.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="180.4" fill="#3A3A3C">││</text>
+    <text x="210.4" y="180.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="180.4" fill="#0A84FF">│</text>
+    <text x="227.2" y="180.4" fill="#F5F5F7">  Sintel (4K Remaster)       Movie    2024   8.7    2026-12-28  </text>
+    <text x="764.8" y="180.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="180.4" fill="#3A3A3C">││</text>
     <text x="1193.2" y="180.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="197.9" fill="#3A3A3C">│</text>
-    <text x="42.4" y="197.9" fill="#636366" font-weight="700"> LIBRARY              </text>
-    <text x="227.2" y="197.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="197.9" fill="#0A84FF">│</text>
-    <text x="244.0" y="197.9" fill="#F5F5F7">  Harbor Watch                         Series   2025   8.4    2026-12-28  </text>
-    <text x="865.6" y="197.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="197.9" fill="#3A3A3C">││</text>
+    <text x="42.4" y="197.9" fill="#636366" font-weight="700"> LIBRARY            </text>
+    <text x="210.4" y="197.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="197.9" fill="#0A84FF">│</text>
+    <text x="227.2" y="197.9" fill="#F5F5F7">  Harbor Watch               Series   2025   8.4    2026-12-28  </text>
+    <text x="764.8" y="197.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="197.9" fill="#3A3A3C">││</text>
     <text x="1193.2" y="197.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="215.4" fill="#3A3A3C">│</text>
-    <text x="42.4" y="215.4" fill="#F5F5F7"> ▸ All VOD            </text>
-    <text x="227.2" y="215.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="215.4" fill="#0A84FF">│</text>
-    <text x="244.0" y="215.4" fill="#F5F5F7">  Kepler Drift                         Movie    2026   8.9    2026-12-28  </text>
-    <text x="865.6" y="215.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="215.4" fill="#3A3A3C">│╰────────────────────────────────────╯│</text>
+    <text x="42.4" y="215.4" fill="#F5F5F7"> ▸ All VOD          </text>
+    <text x="210.4" y="215.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="215.4" fill="#0A84FF">│</text>
+    <text x="227.2" y="215.4" fill="#F5F5F7">  Kepler Drift               Movie    2026   8.9    2026-12-28  </text>
+    <text x="764.8" y="215.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="215.4" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="215.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="232.9" fill="#3A3A3C">│</text>
-    <text x="42.4" y="232.9" fill="#F5F5F7">   Series             </text>
-    <text x="227.2" y="232.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="232.9" fill="#0A84FF">│</text>
-    <text x="244.0" y="232.9" fill="#F5F5F7">  Cloudline Express                    Movie    2025   8.8    2026-12-28  </text>
-    <text x="865.6" y="232.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="232.9" fill="#3A3A3C">│</text>
-    <text x="882.4" y="232.9" fill="#F5F5F7" font-weight="700">Orbital Signal</text>
-    <text x="1201.6" y="232.9" fill="#3A3A3C">│</text>
+    <text x="42.4" y="232.9" fill="#F5F5F7">   Series           </text>
+    <text x="210.4" y="232.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="232.9" fill="#0A84FF">│</text>
+    <text x="227.2" y="232.9" fill="#F5F5F7">  Cloudline Express          Movie    2025   8.8    2026-12-28  </text>
+    <text x="764.8" y="232.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="232.9" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="232.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="250.4" fill="#3A3A3C">│</text>
-    <text x="42.4" y="250.4" fill="#F5F5F7">   Movies             </text>
-    <text x="227.2" y="250.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="250.4" fill="#0A84FF">│</text>
-    <text x="244.0" y="250.4" fill="#F5F5F7">  Glass Archipelago                    Movie    2025   8.6    2026-12-28  </text>
-    <text x="865.6" y="250.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="250.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="250.4" fill="#0A84FF">2026 · ★ 9.1 · Series</text>
-    <text x="1201.6" y="250.4" fill="#3A3A3C">│</text>
+    <text x="42.4" y="250.4" fill="#F5F5F7">   Movies           </text>
+    <text x="210.4" y="250.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="250.4" fill="#0A84FF">│</text>
+    <text x="227.2" y="250.4" fill="#F5F5F7">  Glass Archipelago          Movie    2025   8.6    2026-12-28  </text>
+    <text x="764.8" y="250.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="250.4" fill="#3A3A3C">││</text>
+    <text x="790.0" y="250.4" fill="#636366">                  [ No Poster ]                 </text>
+    <text x="1193.2" y="250.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="267.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="267.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="267.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="267.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="267.9" fill="#3A3A3C">│────────────────────────────────────</text>
-    <text x="1201.6" y="267.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="267.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="267.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="267.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="267.9" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="267.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="285.4" fill="#3A3A3C">│</text>
-    <text x="42.4" y="285.4" fill="#636366" font-weight="700"> CATEGORIES           </text>
-    <text x="227.2" y="285.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="285.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="285.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="285.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="285.4" fill="#636366">Genre:    </text>
-    <text x="966.4" y="285.4" fill="#F5F5F7">Web Series                  </text>
-    <text x="1201.6" y="285.4" fill="#3A3A3C">│</text>
+    <text x="42.4" y="285.4" fill="#636366" font-weight="700"> CATEGORIES         </text>
+    <text x="210.4" y="285.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="285.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="285.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="285.4" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="285.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="302.9" fill="#3A3A3C">│</text>
-    <text x="42.4" y="302.9" fill="#F5F5F7">  All Categories      </text>
-    <text x="227.2" y="302.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="302.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="302.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="302.9" fill="#3A3A3C">│</text>
-    <text x="882.4" y="302.9" fill="#636366">Director: </text>
-    <text x="966.4" y="302.9" fill="#F5F5F7">N. Takahashi                </text>
-    <text x="1201.6" y="302.9" fill="#3A3A3C">│</text>
+    <text x="42.4" y="302.9" fill="#F5F5F7">  All Categories    </text>
+    <text x="210.4" y="302.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="302.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="302.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="302.9" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="302.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="320.4" fill="#3A3A3C">│</text>
-    <text x="42.4" y="320.4" fill="#F5F5F7">  Web Series          </text>
-    <text x="227.2" y="320.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="320.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="320.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="320.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="320.4" fill="#636366">Cast:     </text>
-    <text x="966.4" y="320.4" fill="#F5F5F7">A. Rao, M. Sato             </text>
-    <text x="1201.6" y="320.4" fill="#3A3A3C">│</text>
+    <text x="42.4" y="320.4" fill="#F5F5F7">  Web Series        </text>
+    <text x="210.4" y="320.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="320.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="320.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="320.4" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="320.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="337.9" fill="#3A3A3C">│</text>
-    <text x="42.4" y="337.9" fill="#F5F5F7">  4K Sci-Fi           </text>
-    <text x="227.2" y="337.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="337.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="337.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="337.9" fill="#3A3A3C">│</text>
-    <text x="882.4" y="337.9" fill="#636366">Added:    </text>
-    <text x="966.4" y="337.9" fill="#F5F5F7">2026-12-28                  </text>
-    <text x="1201.6" y="337.9" fill="#3A3A3C">│</text>
+    <text x="42.4" y="337.9" fill="#F5F5F7">  4K Sci-Fi         </text>
+    <text x="210.4" y="337.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="337.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="337.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="337.9" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="337.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="355.4" fill="#3A3A3C">│</text>
-    <text x="42.4" y="355.4" fill="#F5F5F7">  Documentaries       </text>
-    <text x="227.2" y="355.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="355.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="355.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="355.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="355.4" fill="#636366">Disk:     </text>
-    <text x="966.4" y="355.4" fill="#30D158">✓ Verified on disk</text>
-    <text x="1201.6" y="355.4" fill="#3A3A3C">│</text>
+    <text x="42.4" y="355.4" fill="#F5F5F7">  Documentaries     </text>
+    <text x="210.4" y="355.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="355.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="355.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="355.4" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="355.4" fill="#3A3A3C">││</text>
     <text x="34.0" y="372.9" fill="#3A3A3C">│</text>
-    <text x="42.4" y="372.9" fill="#F5F5F7">  Anime               </text>
-    <text x="227.2" y="372.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="372.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="372.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="372.9" fill="#3A3A3C">│</text>
-    <text x="882.4" y="372.9" fill="#636366">Subs:     </text>
-    <text x="966.4" y="372.9" fill="#0A84FF">eng (mov_text), hin</text>
-    <text x="1201.6" y="372.9" fill="#3A3A3C">│</text>
+    <text x="42.4" y="372.9" fill="#F5F5F7">  Anime             </text>
+    <text x="210.4" y="372.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="372.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="372.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="372.9" fill="#3A3A3C">││</text>
+    <text x="1193.2" y="372.9" fill="#3A3A3C">││</text>
     <text x="34.0" y="390.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="390.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="390.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="390.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="390.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="390.4" fill="#0A84FF">(OpenSubtitles)</text>
-    <text x="1201.6" y="390.4" fill="#3A3A3C">│</text>
+    <text x="210.4" y="390.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="390.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="390.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="390.4" fill="#3A3A3C">│╰────────────────────────────────────────────────╯│</text>
     <text x="34.0" y="407.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="407.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="407.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="407.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="407.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="407.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="407.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="407.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="407.9" fill="#3A3A3C">│</text>
+    <text x="781.6" y="407.9" fill="#F5F5F7" font-weight="700">Orbital Signal</text>
+    <text x="899.2" y="407.9" fill="#F5F5F7">                                   ▲</text>
     <text x="1201.6" y="407.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="425.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="425.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="425.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="425.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="425.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="425.4" fill="#636366" font-weight="700">SYNOPSIS</text>
+    <text x="210.4" y="425.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="425.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="425.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="425.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="425.4" fill="#0A84FF">2026 · ★ 9.1 · Series</text>
+    <text x="958.0" y="425.4" fill="#F5F5F7">                            █</text>
     <text x="1201.6" y="425.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="442.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="442.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="442.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="442.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="442.9" fill="#3A3A3C">│</text>
-    <text x="882.4" y="442.9" fill="#F5F5F7">Deep-space telemetry engineers decode </text>
+    <text x="210.4" y="442.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="442.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="442.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="442.9" fill="#3A3A3C">│────────────────────────────────────────────────</text>
+    <text x="1184.8" y="442.9" fill="#F5F5F7"> █</text>
     <text x="1201.6" y="442.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="460.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="460.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="460.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="460.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="460.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="460.4" fill="#F5F5F7">a repeating beacon from Lagrange point</text>
+    <text x="210.4" y="460.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="460.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="460.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="460.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="460.4" fill="#636366">Genre:    </text>
+    <text x="865.6" y="460.4" fill="#F5F5F7">Web Series                             █</text>
     <text x="1201.6" y="460.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="477.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="477.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="477.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="477.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="477.9" fill="#3A3A3C">│</text>
-    <text x="882.4" y="477.9" fill="#F5F5F7">L4.                                   </text>
+    <text x="210.4" y="477.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="477.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="477.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="477.9" fill="#3A3A3C">│</text>
+    <text x="781.6" y="477.9" fill="#636366">Director: </text>
+    <text x="865.6" y="477.9" fill="#F5F5F7">N. Takahashi                           █</text>
     <text x="1201.6" y="477.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="495.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="495.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="495.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="495.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="495.4" fill="#3A3A3C">│</text>
+    <text x="210.4" y="495.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="495.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="495.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="495.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="495.4" fill="#636366">Cast:     </text>
+    <text x="865.6" y="495.4" fill="#F5F5F7">A. Rao, M. Sato                        █</text>
     <text x="1201.6" y="495.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="512.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="512.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="512.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="512.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="512.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="512.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="512.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="512.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="512.9" fill="#3A3A3C">│</text>
+    <text x="781.6" y="512.9" fill="#636366">Added:    </text>
+    <text x="865.6" y="512.9" fill="#F5F5F7">2026-12-28                             █</text>
     <text x="1201.6" y="512.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="530.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="530.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="530.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="530.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="530.4" fill="#3A3A3C">│</text>
+    <text x="210.4" y="530.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="530.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="530.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="530.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="530.4" fill="#636366">Disk:     </text>
+    <text x="865.6" y="530.4" fill="#30D158">✓ Verified on disk</text>
+    <text x="1016.8" y="530.4" fill="#F5F5F7">                     █</text>
     <text x="1201.6" y="530.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="547.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="547.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="547.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="547.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="547.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="547.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="547.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="547.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="547.9" fill="#3A3A3C">│</text>
+    <text x="781.6" y="547.9" fill="#636366">Subs:     </text>
+    <text x="865.6" y="547.9" fill="#0A84FF">eng (mov_text), hin (OpenSubtitles)</text>
+    <text x="1159.6" y="547.9" fill="#F5F5F7">    █</text>
     <text x="1201.6" y="547.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="565.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="565.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="565.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="565.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="565.4" fill="#3A3A3C">│</text>
+    <text x="210.4" y="565.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="565.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="565.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="565.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="565.4" fill="#F5F5F7">                                                 █</text>
     <text x="1201.6" y="565.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="582.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="582.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="582.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="582.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="582.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="582.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="582.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="582.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="582.9" fill="#3A3A3C">│</text>
+    <text x="781.6" y="582.9" fill="#636366" font-weight="700">SYNOPSIS</text>
+    <text x="848.8" y="582.9" fill="#F5F5F7">                                         █</text>
     <text x="1201.6" y="582.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="600.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="600.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="600.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="600.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="600.4" fill="#3A3A3C">│</text>
+    <text x="210.4" y="600.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="600.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="600.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="600.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="600.4" fill="#F5F5F7">Deep-space telemetry engineers decode a repeating║</text>
     <text x="1201.6" y="600.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="617.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="617.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="617.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="617.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="617.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="617.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="617.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="617.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="617.9" fill="#3A3A3C">│</text>
+    <text x="781.6" y="617.9" fill="#F5F5F7">beacon from Lagrange point L4.                   ▼</text>
     <text x="1201.6" y="617.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="635.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="635.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="635.4" fill="#0A84FF">│</text>
-    <text x="865.6" y="635.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="635.4" fill="#3A3A3C">│</text>
+    <text x="210.4" y="635.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="635.4" fill="#0A84FF">│</text>
+    <text x="764.8" y="635.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="635.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="635.4" fill="#F5F5F7">◄███████████████████████████████████████████████► </text>
     <text x="1201.6" y="635.4" fill="#3A3A3C">│</text>
     <text x="34.0" y="652.9" fill="#3A3A3C">│</text>
-    <text x="227.2" y="652.9" fill="#3A3A3C">│</text>
-    <text x="235.6" y="652.9" fill="#0A84FF">│</text>
-    <text x="865.6" y="652.9" fill="#0A84FF">│</text>
-    <text x="874.0" y="652.9" fill="#3A3A3C">│</text>
+    <text x="210.4" y="652.9" fill="#3A3A3C">│</text>
+    <text x="218.8" y="652.9" fill="#0A84FF">│</text>
+    <text x="764.8" y="652.9" fill="#0A84FF">│</text>
+    <text x="773.2" y="652.9" fill="#3A3A3C">│</text>
     <text x="1201.6" y="652.9" fill="#3A3A3C">│</text>
     <text x="34.0" y="670.4" fill="#3A3A3C">│</text>
-    <text x="227.2" y="670.4" fill="#3A3A3C">│</text>
-    <text x="235.6" y="670.4" fill="#0A84FF">│</text>
-    <text x="244.0" y="670.4" fill="#636366"> Showing 6 of 6 · Page 1                                                  </text>
-    <text x="865.6" y="670.4" fill="#0A84FF">│</text>
-    <text x="874.0" y="670.4" fill="#3A3A3C">│</text>
-    <text x="882.4" y="670.4" fill="#98989D"> + Embed Subs   </text>
-    <text x="1067.2" y="670.4" fill="#FFFFFF" font-weight="700"> ⬇ Download (d) </text>
+    <text x="210.4" y="670.4" fill="#3A3A3C">│</text>
+    <text x="218.8" y="670.4" fill="#0A84FF">│</text>
+    <text x="227.2" y="670.4" fill="#636366"> Showing 6 of 6 · Page 1                                        </text>
+    <text x="764.8" y="670.4" fill="#0A84FF">│</text>
+    <text x="773.2" y="670.4" fill="#3A3A3C">│</text>
+    <text x="781.6" y="670.4" fill="#FFFFFF" font-weight="700"> ▶ Play (p) </text>
+    <text x="890.8" y="670.4" fill="#98989D"> + Embed Subs </text>
+    <text x="1016.8" y="670.4" fill="#98989D"> ⬇ DL (d)             </text>
     <text x="1201.6" y="670.4" fill="#3A3A3C">│</text>
-    <text x="34.0" y="687.9" fill="#3A3A3C">╰──────────────────────╯</text>
-    <text x="235.6" y="687.9" fill="#0A84FF">╰──────────────────────────────────────────────────────────────────────────╯</text>
-    <text x="874.0" y="687.9" fill="#3A3A3C">╰──────────────────────────────────────╯</text>
+    <text x="34.0" y="687.9" fill="#3A3A3C">╰────────────────────╯</text>
+    <text x="218.8" y="687.9" fill="#0A84FF">╰────────────────────────────────────────────────────────────────╯</text>
+    <text x="773.2" y="687.9" fill="#3A3A3C">╰──────────────────────────────────────────────────╯</text>
     <text x="34.0" y="705.4" fill="#F5F5F7" font-weight="700"> ⬇ Sintel (4K Remaster)</text>
     <text x="235.6" y="705.4" fill="#0A84FF">━━━━━━━━━━━━</text>
     <text x="336.4" y="705.4" fill="#636366">───────</text>

@@ -3,42 +3,42 @@ source: crates/tui/tests/snapshots_slice6.rs
 expression: "render_at(&mut state, 140, 40)"
 ---
  ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
-╭ Browse ──────────────╮╭ Library ─────────────────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────╮
-│ PROVIDERS            ││ Search VOD titles...                                       Sort: Added ▼ ││╭────────────────────────────────────╮│
-│ ● Living Room        ││──────────────────────────────────────────────────────────────────────────│││                                    ││
-│ + Add Provider       ││Title                                  Kind     Year   ★      Added       │││                                    ││
-│                      ││▸ Shaque: Trust No One                 Series   2024   8.2    —           │││            [ No Poster ]           ││
-│ LIBRARY              ││                                                                          │││                                    ││
-│ ▸ All VOD            ││                                                                          │││                                    ││
-│   Series             ││                                                                          ││╰────────────────────────────────────╯│
-│   Movies             ││                                                                          ││Shaque: Trust No One                  │
-│                      ││                                                                          ││2024 · ★ 8.2 · Series                 │
-│ CATEGORIES           ││                                                                          ││────────────────────────────────────  │
-│  No categories loaded││       ╭ Download Options ────────────────────────────────────────────────────────╮   Thriller                    │
-│                      ││       │ Shaque: Trust No One · Season 1 · 3 episode(s)                           │r: —                           │
-│                      ││       │──────────────────────────────────────────────────────────────────────────│   —                           │
-│                      ││       │ Language Filter      English                                             │   —                           │
-│                      ││       │ Quality              1080p (←/→)                                         │   Not downloaded              │
-│                      ││       │ Episode Range        1-3                                                 │   —                           │
-│                      ││       │ Max Connections      8 (←/→ · Lower if HTTP 429/458)                     │                               │
-│                      ││       │ Container / Subs     [MP4]    Subs:fallback    eng                       │S                              │
-│                      ││       │ Output Directory     D:/Downloads                                        │psis provided by portal.       │
-│                      ││       │                                                                          │                               │
-│                      ││       │                                                                          │                               │
-│                      ││       │ ▲ FFmpeg missing · Install: brew install ffmpeg                          │                               │
-│                      ││       │                                                                          │                               │
-│                      ││       │                                                                          │                               │
-│                      ││       │ Tab Field · Ctrl+S Queue · Esc Cancel                    Queue Download  │                               │
-│                      ││       ╰──────────────────────────────────────────────────────────────────────────╯                               │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││ Showing 1 of 0 · Page 1                                                  ││ ▸ Seasons (↵)         ⬇ Download (d) │
-╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
+╭ Browse ────────────╮╭ Library ───────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────────────────╮
+│ PROVIDERS          ││ Search VOD titles...                             Sort: Added ▼ ││╭────────────────────────────────────────────────╮│
+│ ● Living Room      ││────────────────────────────────────────────────────────────────│││                                                ││
+│ + Add Provider     ││Title                        Kind     Year   ★      Added       │││                                                ││
+│                    ││▸ Shaque: Trust No One       Series   2024   8.2    —           │││                                                ││
+│ LIBRARY            ││                                                                │││                                                ││
+│ ▸ All VOD          ││                                                                │││                                                ││
+│   Series           ││                                                                │││                                                ││
+│   Movies           ││                                                                │││                                                ││
+│                    ││                                                                │││                                                ││
+│ CATEGORIES         ││                                                                │││                  [ No Poster ]                 ││
+│  No categories load││         ╭ Download Options ────────────────────────────────────────────────────────╮                              ││
+│                    ││         │ Shaque: Trust No One · Season 1 · 3 episode(s)                           │                              ││
+│                    ││         │──────────────────────────────────────────────────────────────────────────│                              ││
+│                    ││         │ Language Filter      English                                             │                              ││
+│                    ││         │ Quality              1080p (←/→)                                         │                              ││
+│                    ││         │ Episode Range        1-3                                                 │                              ││
+│                    ││         │ Max Connections      8 (←/→ · Lower if HTTP 429/458)                     │                              ││
+│                    ││         │ Container / Subs     [MP4]    Subs:fallback    eng                       │──────────────────────────────╯│
+│                    ││         │ Output Directory     D:/Downloads                                        │e                             ▲│
+│                    ││         │                                                                          │es                            █│
+│                    ││         │                                                                          │───────────────────────────── █│
+│                    ││         │ ▲ FFmpeg missing · Install: brew install ffmpeg                          │                              █│
+│                    ││         │                                                                          │                              █│
+│                    ││         │                                                                          │                              █│
+│                    ││         │ Tab Field · Ctrl+S Queue · Esc Cancel                    Queue Download  │                              █│
+│                    ││         ╰──────────────────────────────────────────────────────────────────────────╯oaded                         █│
+│                    ││                                                                ││Subs:     —                                      █│
+│                    ││                                                                ││                                                 █│
+│                    ││                                                                ││SYNOPSIS                                         █│
+│                    ││                                                                ││No synopsis provided by portal.                  █│
+│                    ││                                                                ││                                                 ║│
+│                    ││                                                                ││                                                 ▼│
+│                    ││                                                                ││◄███████████████████████████████████████████████► │
+│                    ││                                                                ││                                                  │
+│                    ││ Showing 1 of 0 · Page 1                                        ││ ▶ Play (p)   ▸ Seasons       ⬇ DL (d)            │
+╰────────────────────╯╰────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────╯
  ▲ FFmpeg missing · Install: brew install ffmpeg                                                                                            
  Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Palette · ? Help

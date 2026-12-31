@@ -61,9 +61,9 @@ pub fn compute_shell_areas(
         Breakpoint::Wide => {
             if inspector_open {
                 let [sidebar, main, inspector] = Layout::horizontal([
-                    Constraint::Length(24),
-                    Constraint::Min(48),
-                    Constraint::Length(40),
+                    Constraint::Length(22),
+                    Constraint::Min(46),
+                    Constraint::Length(52),
                 ])
                 .areas(body);
                 ShellAreas {

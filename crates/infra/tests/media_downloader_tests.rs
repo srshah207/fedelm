@@ -956,3 +956,68 @@ async fn hls_wipes_and_restarts_when_segment_count_changes() {
         "stale orphan segment must be swept on invalidated HLS restart"
     );
 }
+
+#[tokio::test]
+async fn hls_master_downloads_and_merges_webvtt_subtitle_tracks() {
+    let server = MockServer::start().await;
+    let master = "\
+#EXTM3U
+#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME=\"eng t1\",AUTOSELECT=YES,LANGUAGE=\"eng\",URI=\"subs_en.m3u8\"
+#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1920x1080,SUBTITLES=\"subs\"
+video.m3u8
+";
+    let video_m3u8 = "#EXTM3U\n#EXTINF:1.0,\nv0.ts\n#EXT-X-ENDLIST\n";
+    let subs_m3u8 = "#EXTM3U\n#EXTINF:2.0,\nsub0.vtt\n#EXTINF:2.0,\nsub1.vtt\n#EXT-X-ENDLIST\n";
+    let vtt0 = "WEBVTT\nX-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:900000\n\n00:00:00.500 --> 00:00:02.000\nHello world\n";
+    let vtt1 = "WEBVTT\nX-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:900000\n\n00:00:02.500 --> 00:00:04.000\nSecond line\n";
+
+    Mock::given(path("/master.m3u8"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(master))
+        .mount(&server)
+        .await;
+    Mock::given(path("/video.m3u8"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(video_m3u8))
+        .mount(&server)
+        .await;
+    Mock::given(path("/v0.ts"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(ts_segment(1)))
+        .mount(&server)
+        .await;
+    Mock::given(path("/subs_en.m3u8"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(subs_m3u8))
+        .mount(&server)
+        .await;
+    Mock::given(path("/sub0.vtt"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(vtt0))
+        .mount(&server)
+        .await;
+    Mock::given(path("/sub1.vtt"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(vtt1))
+        .mount(&server)
+        .await;
+
+    let tmp = TempDir::new().unwrap();
+    let dest = tmp.path().join("source.part");
+    let url = MediaUrl::parse(&format!("{}/master.m3u8", server.uri())).unwrap();
+    let (tx, _rx) = mpsc::channel(16);
+    let done = downloader()
+        .download_to_raw(
+            &url,
+            &dest,
+            QualityHeight::new(1080).unwrap(),
+            ParallelDownloadConfig::default(),
+            Uuid::new_v4(),
+            tx,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(done.subtitle_tracks.len(), 1);
+    let track = &done.subtitle_tracks[0];
+    assert_eq!(track.language.iso639_2(), "eng");
+    let body = std::fs::read_to_string(&track.path).unwrap();
+    assert!(body.contains("Hello world"));
+    assert!(body.contains("Second line"));
+    assert_eq!(body.matches("WEBVTT").count(), 1);
+}

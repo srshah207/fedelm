@@ -68,6 +68,7 @@ pub enum Action {
     SubtitleSettingsSaved(Result<SubtitleSettings, DomainError>),
     OpenSubtitlesTested(Result<OpenSubtitlesStatus, DomainError>),
     SubtitlesAttached(Result<String, DomainError>),
+    PlayStarted(Result<String, DomainError>),
     UpdateChecked(Option<(String, String)>),
     Error(String),
 }
@@ -125,6 +126,12 @@ pub enum Effect {
     SaveSubtitleSettings,
     TestOpenSubtitles,
     AttachSubtitles,
+    PlayVod {
+        vod: Box<VodItem>,
+        season: Option<Season>,
+        episode: Option<Episode>,
+        local_path: Option<PathBuf>,
+    },
     CheckForUpdates,
     Quit,
 }

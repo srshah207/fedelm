@@ -535,3 +535,51 @@ async fn subtitle_service_uses_downloaded_mock_bytes_and_caches_search() {
         Some(15)
     );
 }
+
+#[tokio::test]
+async fn resolve_subtitles_with_covered_langs_skips_opensubtitles_in_fallback_mode() {
+    let tmp = TempDir::new().unwrap();
+    let mut provider = MockSubtitleProviderPort::new();
+    provider.expect_search().times(0);
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    store
+        .save_subtitle_settings(&SubtitleSettings {
+            opensubtitles_enabled: true,
+            opensubtitles_has_api_key: true,
+            ..SubtitleSettings::default()
+        })
+        .await
+        .unwrap();
+    let secrets = Arc::new(MemorySecretStore::new());
+    secrets
+        .set_integration_secret(
+            INTEGRATION_OPENSUBTITLES,
+            SECRET_API_KEY,
+            &SecretString::from("test-api-key-placeholder".to_owned()),
+        )
+        .await
+        .unwrap();
+    let svc = SubtitleService::new(
+        Arc::new(provider),
+        store,
+        secrets,
+        Arc::new(MockSubtitleFetcherPort::new()),
+    );
+    let langs = [SubtitleLanguage::parse("eng").unwrap()];
+    let (subs, warns) = svc
+        .resolve_subtitles_with_covered_langs(
+            std::path::Path::new(""),
+            tmp.path(),
+            SubtitlePolicy::FallbackToOpenSubtitles,
+            &langs,
+            &meta_movie("Live HLS Show"),
+            &[],
+            &[],
+            &["eng".to_owned()],
+            0,
+            &CancellationToken::new(),
+        )
+        .await;
+    assert_eq!(subs, Vec::new());
+    assert_eq!(warns, Vec::<String>::new());
+}

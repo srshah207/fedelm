@@ -136,3 +136,66 @@ fn all_domain_ports_are_object_safe() {
     }
     assert_object_safe(None, None, None, None, None, None, None, None);
 }
+
+#[test]
+fn parse_vod_item_resolves_relative_and_alternate_poster_fields() {
+    use app_domain::vod::parse_vod_item_value_with_base;
+    use serde_json::json;
+
+    let base = PortalUrl::parse("https://portal.example.test/server/load.php", false).unwrap();
+
+    let rel = json!({
+        "id": 1,
+        "name": "Relative Poster",
+        "screenshot_uri": "/stalker_portal/screenshots/12/34.jpg"
+    });
+    assert_eq!(
+        parse_vod_item_value_with_base(&rel, Some(&base))
+            .unwrap()
+            .poster_url
+            .unwrap()
+            .as_str(),
+        "https://portal.example.test/stalker_portal/screenshots/12/34.jpg"
+    );
+
+    let proto_rel = json!({
+        "id": 2,
+        "name": "Proto Rel",
+        "pic": "//cdn.example.test/pic.jpg"
+    });
+    assert_eq!(
+        parse_vod_item_value_with_base(&proto_rel, Some(&base))
+            .unwrap()
+            .poster_url
+            .unwrap()
+            .as_str(),
+        "https://cdn.example.test/pic.jpg"
+    );
+
+    for key in ["screenshot", "poster", "poster_uri", "cover", "logo"] {
+        let val = json!({
+            "id": 3,
+            "name": "Alt",
+            key: "https://cdn.example.test/alt.webp"
+        });
+        assert_eq!(
+            parse_vod_item_value_with_base(&val, Some(&base))
+                .unwrap()
+                .poster_url
+                .unwrap()
+                .as_str(),
+            "https://cdn.example.test/alt.webp",
+            "failed for key {key}"
+        );
+    }
+
+    let unsafe_url = json!({
+        "id": 4,
+        "name": "Bad Scheme",
+        "screenshot_uri": "javascript:alert(1)"
+    });
+    assert!(parse_vod_item_value_with_base(&unsafe_url, Some(&base))
+        .unwrap()
+        .poster_url
+        .is_none());
+}

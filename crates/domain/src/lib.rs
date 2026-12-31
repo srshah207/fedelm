@@ -8,6 +8,7 @@ pub mod device_profile;
 pub mod download;
 pub mod error;
 pub mod hls;
+pub mod player;
 pub mod ports;
 pub mod provider;
 pub mod selection;

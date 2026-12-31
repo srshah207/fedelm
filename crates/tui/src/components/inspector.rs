@@ -53,8 +53,11 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
     let sub_summary = verified_job
         .as_ref()
         .and_then(|j| j.subtitle_summary.clone());
+    // Maximize poster artwork (~54% of Inspector height) so posters dominate visually.
+    let poster_h = (usize::from(inner.height) * 54 / 100).clamp(7, 22);
+    let poster_h = u16::try_from(poster_h).unwrap_or(14);
     let [poster_area, details_area, cta_area] = Layout::vertical([
-        Constraint::Length(7),
+        Constraint::Length(poster_h),
         Constraint::Min(3),
         Constraint::Length(2),
     ])
@@ -119,6 +122,18 @@ fn render_inspector_skeleton(frame: &mut Frame<'_>, area: Rect, state: &AppState
 
 fn render_poster_slot(frame: &mut Frame<'_>, area: Rect, state: &mut AppState, item: &VodItem) {
     let theme = state.theme;
+
+    #[cfg(feature = "poster-preview")]
+    if let Some(url) = &item.poster_url {
+        if let Some(proto) = state.poster_cache.get_mut(url) {
+            // Render artwork edge-to-edge without an inner border cage, preserving 2:3 framing.
+            let img =
+                ratatui_image::StatefulImage::default().resize(ratatui_image::Resize::Fit(None));
+            frame.render_stateful_widget(img, area, proto);
+            return;
+        }
+    }
+
     let frame_block = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
@@ -126,17 +141,13 @@ fn render_poster_slot(frame: &mut Frame<'_>, area: Rect, state: &mut AppState, i
     let inner = frame_block.inner(area);
     frame.render_widget(frame_block, area);
 
-    #[cfg(feature = "poster-preview")]
-    if let Some(url) = &item.poster_url {
-        if let Some(proto) = state.poster_cache.get_mut(url) {
-            let img = ratatui_image::StatefulImage::default();
-            frame.render_stateful_widget(img, inner, proto);
-            return;
-        }
-    }
-
     let _ = &item;
-    let label = if state.poster_cache.is_live() && item.poster_url.is_some() {
+    let label = if state.poster_cache.is_live()
+        && item
+            .poster_url
+            .as_ref()
+            .is_some_and(|u| !state.poster_cache.is_failed(u))
+    {
         "Loading poster..."
     } else {
         "[ No Poster ]"
@@ -256,20 +267,28 @@ fn render_ctas(
     let theme = state.theme;
     let [_, btn_row] = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(area);
     if verified {
-        let [embed_area, _, dl_area] = Layout::horizontal([
-            Constraint::Length(16),
-            Constraint::Min(1),
-            Constraint::Length(16),
+        let [play_area, embed_area, dl_area] = Layout::horizontal([
+            Constraint::Length(12),
+            Constraint::Length(14),
+            Constraint::Min(10),
         ])
+        .spacing(1)
         .areas(btn_row);
         frame.render_widget(
-            Paragraph::new(" + Embed Subs ").style(theme.pill_style(false)),
+            Paragraph::new(" ▶ Play (p)").style(theme.pill_style(true)),
+            play_area,
+        );
+        frame.render_widget(
+            Paragraph::new(" + Embed Subs").style(theme.pill_style(false)),
             embed_area,
         );
         frame.render_widget(
-            Paragraph::new(" ⬇ Download (d) ").style(theme.pill_style(true)),
+            Paragraph::new(" ⬇ DL (d)").style(theme.pill_style(false)),
             dl_area,
         );
+        state
+            .layout_map
+            .register_click(play_area, HitTarget::InspectorPlayBtn);
         state
             .layout_map
             .register_click(embed_area, HitTarget::InspectorEmbedSubsBtn);
@@ -279,20 +298,28 @@ fn render_ctas(
         return;
     }
     if kind == VodKind::Series {
-        let [seasons_area, _, dl_area] = Layout::horizontal([
-            Constraint::Length(17),
-            Constraint::Min(1),
-            Constraint::Length(16),
+        let [play_area, seasons_area, dl_area] = Layout::horizontal([
+            Constraint::Length(12),
+            Constraint::Length(15),
+            Constraint::Min(10),
         ])
+        .spacing(1)
         .areas(btn_row);
         frame.render_widget(
-            Paragraph::new(" ▸ Seasons (↵) ").style(theme.pill_style(false)),
+            Paragraph::new(" ▶ Play (p)").style(theme.pill_style(true)),
+            play_area,
+        );
+        frame.render_widget(
+            Paragraph::new(" ▸ Seasons").style(theme.pill_style(false)),
             seasons_area,
         );
         frame.render_widget(
-            Paragraph::new(" ⬇ Download (d) ").style(theme.pill_style(true)),
+            Paragraph::new(" ⬇ DL (d)").style(theme.pill_style(false)),
             dl_area,
         );
+        state
+            .layout_map
+            .register_click(play_area, HitTarget::InspectorPlayBtn);
         state
             .layout_map
             .register_click(seasons_area, HitTarget::InspectorSeasonsBtn);
@@ -300,13 +327,26 @@ fn render_ctas(
             .layout_map
             .register_click(dl_area, HitTarget::InspectorDownloadBtn);
     } else {
-        let dl_rect = Rect::new(btn_row.x, btn_row.y, btn_row.width.min(18), 1);
+        let [play_area, dl_area, _] = Layout::horizontal([
+            Constraint::Length(13),
+            Constraint::Length(16),
+            Constraint::Fill(1),
+        ])
+        .spacing(1)
+        .areas(btn_row);
         frame.render_widget(
-            Paragraph::new(" ⬇ Download (d) ").style(theme.pill_style(true)),
-            dl_rect,
+            Paragraph::new(" ▶ Play (p) ").style(theme.pill_style(true)),
+            play_area,
+        );
+        frame.render_widget(
+            Paragraph::new(" ⬇ Download (d) ").style(theme.pill_style(false)),
+            dl_area,
         );
         state
             .layout_map
-            .register_click(dl_rect, HitTarget::InspectorDownloadBtn);
+            .register_click(play_area, HitTarget::InspectorPlayBtn);
+        state
+            .layout_map
+            .register_click(dl_area, HitTarget::InspectorDownloadBtn);
     }
 }

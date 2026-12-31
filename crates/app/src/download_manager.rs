@@ -813,7 +813,15 @@ async fn execute_job(
     let downloaded = downloaded?;
 
     let mut embedded_subs = Vec::new();
-    let mut external_subs = Vec::new();
+    let mut external_subs = if request.subtitle_policy == SubtitlePolicy::Off {
+        Vec::new()
+    } else {
+        downloaded.subtitle_tracks.clone()
+    };
+    let hls_covered_langs: Vec<String> = external_subs
+        .iter()
+        .map(|s| s.language.iso639_2().to_owned())
+        .collect();
     let mut sub_warnings = Vec::new();
     let mut default_track_on = false;
 
@@ -837,7 +845,7 @@ async fn execute_job(
                 tmdb_id: request.tmdb_id,
             };
             let (subs, warns) = sub_svc
-                .resolve_subtitles_for_video(
+                .resolve_subtitles_with_covered_langs(
                     &downloaded.raw_path,
                     &partial_dir.join("subs"),
                     request.subtitle_policy,
@@ -845,11 +853,12 @@ async fn execute_job(
                     &meta,
                     &embedded_subs,
                     &resolved_link.subtitles,
+                    &hls_covered_langs,
                     0,
                     cancel,
                 )
                 .await;
-            external_subs = subs;
+            external_subs.extend(subs);
             sub_warnings.extend(warns);
         }
     }

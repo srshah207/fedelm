@@ -673,4 +673,172 @@ impl AppBackend for CoreBackend {
             .await?;
         Ok(format_subtitle_summary(&verified.subtitles).unwrap_or_else(|| "embedded".to_owned()))
     }
+
+    async fn play_vod(
+        &self,
+        vod: VodItem,
+        season: Option<Season>,
+        episode: Option<Episode>,
+        local_path: Option<std::path::PathBuf>,
+    ) -> Result<String, DomainError> {
+        if let Some(path) = local_path.filter(|p| p.is_file()) {
+            let target = path.to_string_lossy().into_owned();
+            let kind = tokio::task::spawn_blocking(move || {
+                app_infra::player_launcher::launch_media(&target, None, None)
+            })
+            .await
+            .map_err(|e| DomainError::ExternalToolMissing(format!("player task failed: {e}")))??;
+            return Ok(format!("Opened in {} (local)", kind.label()));
+        }
+
+        let active_id = (*self.active_id.read().await).ok_or_else(|| {
+            DomainError::ProviderNotFound("no active provider selected".to_owned())
+        })?;
+        let profile = self.providers.get_provider(active_id).await?;
+        let session = self.resolver.resolve_session(active_id).await?;
+        let season_number = season.as_ref().map(|s| s.number);
+        let episode_number = episode.as_ref().map(|e| e.number);
+        let (source, ep_num) = if let (Some(season), Some(episode)) = (season, episode) {
+            let files = self.catalog.list_files(&season, &episode).await?;
+            let chosen = self.catalog.resolve_playable_file(
+                &files,
+                profile.default_language.as_deref(),
+                profile.default_quality,
+            )?;
+            (chosen, episode.number)
+        } else {
+            let chosen = self
+                .catalog
+                .resolve_movie_file(
+                    &vod,
+                    profile.default_language.as_deref(),
+                    profile.default_quality,
+                )
+                .await?;
+            (chosen, 1)
+        };
+        let link = session
+            .portal
+            .create_link_with_subtitles(source, ep_num)
+            .await?;
+        let (sub_paths, has_hls_subs) = self
+            .resolve_live_subtitles(
+                &session,
+                &vod,
+                season_number,
+                episode_number,
+                &link,
+                profile.default_quality,
+            )
+            .await;
+        let sub_count = sub_paths.len();
+        let ua = profile
+            .device_profile
+            .effective_media_user_agent()
+            .to_owned();
+        let referer = profile
+            .device_profile
+            .media_referer
+            .as_ref()
+            .map(|r| r.as_str().to_owned());
+        let target = link.url.as_str().to_owned();
+        let kind = tokio::task::spawn_blocking(move || {
+            app_infra::player_launcher::launch_media_with_subs(
+                &target,
+                Some(&ua),
+                referer.as_deref(),
+                &sub_paths,
+            )
+        })
+        .await
+        .map_err(|e| DomainError::ExternalToolMissing(format!("player task failed: {e}")))??;
+        let suffix = match (sub_count, has_hls_subs) {
+            (0, false) => String::new(),
+            (0, true) => " (+HLS subs)".to_owned(),
+            (1, false) => " (+1 sub)".to_owned(),
+            (1, true) => " (+1 sub, +HLS)".to_owned(),
+            (n, false) => format!(" (+{n} subs)"),
+            (n, true) => format!(" (+{n} subs, +HLS)"),
+        };
+        Ok(format!("Streaming live in {}{suffix}", kind.label()))
+    }
+}
+
+impl CoreBackend {
+    async fn resolve_live_subtitles(
+        &self,
+        session: &ProviderSession,
+        vod: &VodItem,
+        season_number: Option<u32>,
+        episode_number: Option<u32>,
+        link: &app_domain::subtitle::ResolvedMediaLink,
+        quality: QualityHeight,
+    ) -> (Vec<std::path::PathBuf>, bool) {
+        if app_infra::player_launcher::detect_player().0
+            == app_domain::player::PlayerKind::SystemDefault
+        {
+            return (Vec::new(), false);
+        }
+        let cancel = CancellationToken::new();
+        let hls_langs = if link
+            .url
+            .as_url()
+            .path()
+            .to_ascii_lowercase()
+            .ends_with(".m3u8")
+        {
+            session
+                .downloader
+                .peek_hls_subtitle_langs(&link.url, quality, &cancel)
+                .await
+        } else {
+            Vec::new()
+        };
+        let has_hls_subs = !hls_langs.is_empty();
+        let Some(sub_svc) = &self.subtitles else {
+            return (Vec::new(), has_hls_subs);
+        };
+        let settings = sub_svc.default_settings_or_fallback().await;
+        if settings.policy == app_domain::subtitle::SubtitlePolicy::Off {
+            return (Vec::new(), has_hls_subs);
+        }
+        let hls_covered: Vec<String> = hls_langs.iter().map(|l| l.iso639_2().to_owned()).collect();
+        let safe_id = app_domain::selection::clean_name(&vod.id);
+        let sub_dir = app_infra::paths::AppPaths::resolve()
+            .map_or_else(
+                |_| std::env::temp_dir().join("fedelm-live-subs"),
+                |p| p.cache_dir().join("live_subs"),
+            )
+            .join(safe_id);
+        let meta = SubtitleVideoMeta {
+            title: vod.name.clone(),
+            year: vod.year,
+            is_episode: season_number.is_some() && episode_number.is_some(),
+            season_number,
+            episode_number,
+            imdb_id: vod.imdb_id.clone(),
+            tmdb_id: vod.tmdb_id,
+        };
+        // Bound live subtitle lookup so slow external APIs never delay launching the player.
+        let resolved = tokio::time::timeout(
+            Duration::from_secs(6),
+            sub_svc.resolve_subtitles_with_covered_langs(
+                Path::new(""),
+                &sub_dir,
+                settings.policy,
+                &settings.preferred_languages,
+                &meta,
+                &[],
+                &link.subtitles,
+                &hls_covered,
+                0,
+                &cancel,
+            ),
+        )
+        .await;
+        match resolved {
+            Ok((tracks, _warnings)) => (tracks.into_iter().map(|t| t.path).collect(), has_hls_subs),
+            Err(_) => (Vec::new(), has_hls_subs),
+        }
+    }
 }

@@ -3,6 +3,25 @@
 All notable changes to Fedelm are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] — 2026-12-31
+
+### Added
+
+- External local player launch (`p` key and clickable `▶ Play (p)` button) for local verified downloads and live streams (`vlc` -> `mpv` -> `iina` -> OS default; `explorer.exe` on Windows to avoid `cmd /c start` splitting query strings).
+- Provider HLS `.m3u8` subtitle (`#EXT-X-MEDIA:TYPE=SUBTITLES`) parsing, WebVTT segment merging, and non-fatal muxing into downloaded MP4/MKV files (counted as covered in `Fallback` mode so redundant OpenSubtitles downloads are skipped).
+- Live-stream subtitle attachment (`vlc --sub-file` / `--input-slave`, `mpv --sub-file`, `iina --args --mpv-sub-files`) from provider sidecars and OpenSubtitles REST v1 with a 6-second non-fatal timeout and `.m3u8` language peeking.
+
+### Fixed
+
+- Resolved relative and alternate Stalker poster fields (`screenshot_uri`, `screenshot`, `pic`, `poster`, `poster_uri`, `cover`, `logo`) against the portal base URL and cached failed poster URLs so broken artwork stops retrying and renders `[ No Poster ]`.
+- Resolved movie file rows via `get_ordered_list(movie_id, 0, 0)` first (with single-file playback fallback for 4K streams and verbatim `vod.cmd` fallback via `protocol = "hls"`), fixing `invalid create_link URL: empty command` on modern Stalker/Ministra portals.
+- Used the currently selected season in the Series Outline (and gathered checked episodes across all loaded seasons) when opening the download modal instead of hardcoding the first season.
+
+### Changed
+
+- Maximized artwork in the three-pane Library layout (`22 / Min(46) / 52` columns, borderless `54%` height `Resize::Fit` poster in the Inspector) and trimmed catalog `Added` dates to `YYYY-MM-DD`.
+- Refreshed visual regression snapshots and regenerated showcase SVGs.
+
 ## [0.2.2] — 2026-12-30
 
 ### Fixed

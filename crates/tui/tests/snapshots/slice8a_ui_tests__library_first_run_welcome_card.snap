@@ -3,42 +3,42 @@ source: crates/tui/tests/slice8a_ui_tests.rs
 expression: rendered
 ---
  ● ● ●  Fedelm  ○ No Provider                         Library   Downloads   Providers                                        Ctrl+K Search  
-╭ Browse ──────────────╮╭ Library ─────────────────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────╮
-│ PROVIDERS            ││ Search VOD titles...                                       Sort: Added ▼ ││ Select a title to inspect details.   │
-│ + Add Provider       ││──────────────────────────────────────────────────────────────────────────││                                      │
-│                      ││                                                                          ││                                      │
-│ LIBRARY              ││                                                                          ││                                      │
-│ ▸ All VOD            ││                                                                          ││                                      │
-│   Series             ││                                                                          ││                                      │
-│   Movies             ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│ CATEGORIES           ││                                                                          ││                                      │
-│  No categories loaded││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││   ╭──────────────────────────────────────────────────────────────────╮   ││                                      │
-│                      ││   │                         Welcome to Fedelm                        │   ││                                      │
-│                      ││   │                  Three-pane Stalker VOD studio,                  │   ││                                      │
-│                      ││   │               parallel engine & subtitle archiver.               │   ││                                      │
-│                      ││   │                                                                  │   ││                                      │
-│                      ││   │   + Add Stalker Portal (n)   Palette (Ctrl+K)   Shortcuts (?)    │   ││                                      │
-│                      ││   │                                                                  │   ││                                      │
-│                      ││   │                                                                  │   ││                                      │
-│                      ││   ╰──────────────────────────────────────────────────────────────────╯   ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││                                                                          ││                                      │
-│                      ││ Showing 0 of 0 · Page 1                                                  ││                                      │
-╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
+╭ Browse ────────────╮╭ Library ───────────────────────────────────────────────────────╮╭ Inspector ───────────────────────────────────────╮
+│ PROVIDERS          ││ Search VOD titles...                             Sort: Added ▼ ││ Select a title to inspect details.               │
+│ + Add Provider     ││────────────────────────────────────────────────────────────────││                                                  │
+│                    ││                                                                ││                                                  │
+│ LIBRARY            ││                                                                ││                                                  │
+│ ▸ All VOD          ││                                                                ││                                                  │
+│   Series           ││                                                                ││                                                  │
+│   Movies           ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│ CATEGORIES         ││                                                                ││                                                  │
+│  No categories load││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││  ╭──────────────────────────────────────────────────────────╮  ││                                                  │
+│                    ││  │                     Welcome to Fedelm                    │  ││                                                  │
+│                    ││  │              Three-pane Stalker VOD studio,              │  ││                                                  │
+│                    ││  │           parallel engine & subtitle archiver.           │  ││                                                  │
+│                    ││  │                                                          │  ││                                                  │
+│                    ││  │ + Add Stalker Portal (n)   Palette (Ctrl+K)              │  ││                                                  │
+│                    ││  │                                                          │  ││                                                  │
+│                    ││  │                                                          │  ││                                                  │
+│                    ││  ╰──────────────────────────────────────────────────────────╯  ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││ Showing 0 of 0 · Page 1                                        ││                                                  │
+╰────────────────────╯╰────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────╯
  ○ Idle · 0 active downloads                                                                                                                
  Tab Pane · 1-3 Tabs · s Sort · i Inspector · Ctrl+K Palette · ? Help

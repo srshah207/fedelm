@@ -95,6 +95,17 @@ pub trait AppBackend: Send + Sync {
     async fn check_for_updates(&self) -> Option<(String, String)> {
         None
     }
+    async fn play_vod(
+        &self,
+        _vod: VodItem,
+        _season: Option<Season>,
+        _episode: Option<Episode>,
+        _local_path: Option<std::path::PathBuf>,
+    ) -> Result<String, DomainError> {
+        Err(DomainError::ExternalToolMissing(
+            "external player backend not configured".to_owned(),
+        ))
+    }
     #[allow(clippy::too_many_arguments)]
     async fn attach_subtitles(
         &self,

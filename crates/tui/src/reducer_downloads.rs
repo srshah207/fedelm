@@ -19,32 +19,48 @@ pub fn open_download_modal(state: &mut AppState) -> Vec<Effect> {
     };
 
     if let Some(drill) = &state.library.drill_down {
-        let Some(season) = drill.seasons.first() else {
+        let selected_season = drill
+            .tree_state
+            .selected()
+            .first()
+            .and_then(|key| key.strip_prefix("s:"))
+            .and_then(|sid| drill.seasons.iter().find(|s| s.id == sid))
+            .or_else(|| drill.seasons.first());
+        let Some(season) = selected_season else {
             state.push_toast(ToastLevel::Warning, "Wait for seasons to load first");
             return Vec::new();
         };
-        let eps = drill
-            .episodes_by_season
-            .get(&season.id)
-            .cloned()
-            .unwrap_or_default();
-        let chosen: Vec<_> = if drill.selected_episode_ids.is_empty() {
-            eps
-        } else {
-            eps.into_iter()
-                .filter(|ep| drill.selected_episode_ids.contains(&ep.id))
+        let candidates = if drill.selected_episode_ids.is_empty() {
+            drill
+                .episodes_by_season
+                .get(&season.id)
+                .into_iter()
+                .flatten()
+                .map(|ep| {
+                    let file = drill
+                        .files_by_episode
+                        .get(&ep.id)
+                        .and_then(|files| files.first().cloned());
+                    (season.number, ep.number, file)
+                })
                 .collect()
+        } else {
+            let mut out = Vec::new();
+            for s in &drill.seasons {
+                if let Some(eps) = drill.episodes_by_season.get(&s.id) {
+                    for ep in eps {
+                        if drill.selected_episode_ids.contains(&ep.id) {
+                            let file = drill
+                                .files_by_episode
+                                .get(&ep.id)
+                                .and_then(|files| files.first().cloned());
+                            out.push((s.number, ep.number, file));
+                        }
+                    }
+                }
+            }
+            out
         };
-        let candidates = chosen
-            .into_iter()
-            .map(|ep| {
-                let file = drill
-                    .files_by_episode
-                    .get(&ep.id)
-                    .and_then(|files| files.first().cloned());
-                (season.number, ep.number, file)
-            })
-            .collect();
         let opts = DownloadOptionsState::for_series(
             &provider,
             drill.vod.clone(),

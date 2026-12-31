@@ -149,6 +149,7 @@ async fn run_loop(
                 .and_then(|item| item.poster_url.clone())
             {
                 if !state.poster_cache.contains(&url)
+                    && !state.poster_cache.is_failed(&url)
                     && ctx.in_flight_posters.insert(url.as_str().to_owned())
                 {
                     dispatch_effect(&mut ctx, &mut state, Effect::FetchPoster { url });
@@ -352,7 +353,8 @@ fn spawn_simple_effect(
             | Effect::LoadSeasons { .. }
             | Effect::LoadEpisodes { .. }
             | Effect::LoadFiles { .. }
-            | Effect::FetchPoster { .. } => run_catalog_effect(backend, tx, effect).await,
+            | Effect::FetchPoster { .. }
+            | Effect::PlayVod { .. } => run_catalog_effect(backend, tx, effect).await,
             Effect::LoadDownloads
             | Effect::PauseDownload(_)
             | Effect::ResumeDownload(_)
@@ -411,6 +413,15 @@ async fn run_catalog_effect(
                 episode_id,
                 result: backend.load_files(season, episode).await,
             });
+        }
+        Effect::PlayVod {
+            vod,
+            season,
+            episode,
+            local_path,
+        } => {
+            let res = backend.play_vod(*vod, season, episode, local_path).await;
+            let _ = tx.send(Action::PlayStarted(res));
         }
         Effect::FetchPoster { url } => {
             let res = backend.fetch_poster_bytes(url.clone()).await;

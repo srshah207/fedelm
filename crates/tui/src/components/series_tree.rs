@@ -112,7 +112,8 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
         );
     } else {
         let count = drill.selected_episode_ids.len();
-        let text = format!(" {count} selected · Space Toggle · a Season · d Download · Esc Back");
+        let text =
+            format!(" {count} selected · p Play · Space Toggle · a Season · d DL · Esc Back");
         frame.render_widget(
             Paragraph::new(text).style(Style::new().fg(theme.text_muted)),
             footer_area,

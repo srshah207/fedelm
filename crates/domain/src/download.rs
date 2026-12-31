@@ -9,7 +9,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::chunk_planner::ChunkVisualState;
-use crate::subtitle::{OutputContainer, StreamSubtitleInfo, SubtitleLanguage, SubtitlePolicy};
+use crate::subtitle::{
+    ExternalSubtitleInput, OutputContainer, StreamSubtitleInfo, SubtitleLanguage, SubtitlePolicy,
+};
 use crate::value_objects::QualityHeight;
 use crate::vod::MediaFile;
 
@@ -225,4 +227,6 @@ pub struct DownloadedMedia {
     pub raw_path: PathBuf,
     pub expected_duration_secs: Option<f64>,
     pub bytes_written: u64,
+    #[serde(default)]
+    pub subtitle_tracks: Vec<ExternalSubtitleInput>,
 }

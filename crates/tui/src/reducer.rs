@@ -15,6 +15,7 @@ use crate::reducer_downloads::{
 };
 use crate::reducer_library::{
     enter_selected_item, handle_library_key, toggle_or_set_sort, trigger_catalog_reload,
+    trigger_play_selected,
 };
 use crate::reducer_providers::{
     handle_confirm_delete_key, handle_provider_form_key, handle_providers_tab_key,
@@ -78,7 +79,8 @@ fn reduce_backend_action(state: &mut AppState, action: Action) -> Vec<Effect> {
         } => state.library.categories = cats,
         Action::CategoriesLoaded {
             result: Err(err), ..
-        } => state.push_toast(ToastLevel::Danger, err.to_string()),
+        }
+        | Action::PlayStarted(Err(err)) => state.push_toast(ToastLevel::Danger, err.to_string()),
         Action::CatalogPageLoaded {
             seq,
             append,
@@ -170,6 +172,10 @@ fn reduce_backend_action(state: &mut AppState, action: Action) -> Vec<Effect> {
             url,
             result: Ok(poster),
         } => apply_poster_loaded(state, &url, poster),
+        Action::PosterLoaded {
+            url,
+            result: Err(_),
+        } => state.poster_cache.mark_failed(&url),
         Action::FfmpegChecked(caps) => state.ffmpeg_caps = Some(caps),
         Action::UpdateChecked(update) => state.available_update = update,
         Action::SubtitleSettingsLoaded(Ok(settings)) => {
@@ -206,6 +212,7 @@ fn reduce_backend_action(state: &mut AppState, action: Action) -> Vec<Effect> {
             );
             return vec![Effect::LoadDownloads];
         }
+        Action::PlayStarted(Ok(msg)) => state.push_toast(ToastLevel::Success, msg),
         Action::SubtitleSettingsLoaded(Err(err))
         | Action::SubtitleSettingsSaved(Err(err))
         | Action::SubtitlesAttached(Err(err)) => {
@@ -602,6 +609,7 @@ fn handle_mouse(state: &mut AppState, mouse: MouseEvent) -> Vec<Effect> {
             Vec::new()
         }
         HitTarget::InspectorSeasonsBtn => enter_selected_item(state),
+        HitTarget::InspectorPlayBtn => trigger_play_selected(state),
         HitTarget::InspectorDownloadBtn => open_download_modal(state),
         HitTarget::InspectorEmbedSubsBtn => trigger_embed_subs_for_selected(state),
         HitTarget::OpenSubtitleSettings => open_subtitle_settings_modal(state),

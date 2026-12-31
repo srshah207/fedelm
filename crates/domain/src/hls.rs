@@ -192,3 +192,78 @@ fn extract_media_segments(
         total_duration_secs,
     })
 }
+
+/// Decoded payload from an `#EXT-X-MEDIA:TYPE=SUBTITLES` URI (playlist or direct `WebVTT`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HlsSubtitlePayload {
+    Direct(String),
+    Segments(Vec<MediaUrl>),
+}
+
+/// Parses an HLS subtitle URI body as either a `WebVTT` media playlist or a single `WebVTT` document.
+pub fn parse_hls_subtitle_payload(
+    body: &str,
+    base_url: &MediaUrl,
+) -> Result<HlsSubtitlePayload, DomainError> {
+    let trimmed = body.trim_start_matches('\u{feff}').trim_start();
+    if trimmed.starts_with("#EXTM3U") {
+        let playlist = m3u8_rs::parse_media_playlist_res(trimmed.as_bytes())
+            .map_err(|e| DomainError::InvalidHlsManifest(e.to_string()))?;
+        let mut urls = Vec::with_capacity(playlist.segments.len());
+        for seg in &playlist.segments {
+            if let Some(key) = &seg.key {
+                if key.method != KeyMethod::None {
+                    return Err(DomainError::UnsupportedHlsFeature(format!(
+                        "encrypted subtitle segment ({:?})",
+                        key.method
+                    )));
+                }
+            }
+            urls.push(base_url.join(&seg.uri)?);
+        }
+        if urls.is_empty() {
+            return Err(DomainError::InvalidHlsManifest(
+                "subtitle playlist contains no segments".to_owned(),
+            ));
+        }
+        return Ok(HlsSubtitlePayload::Segments(urls));
+    }
+    Ok(HlsSubtitlePayload::Direct(trimmed.to_owned()))
+}
+
+/// Merges segmented HLS `WebVTT` files into one valid `WebVTT` document with a single header.
+#[must_use]
+pub fn concat_webvtt_segments(segments: &[String]) -> String {
+    let mut header = "WEBVTT".to_owned();
+    let mut body_parts = Vec::new();
+    for (idx, seg) in segments.iter().enumerate() {
+        let clean = seg.trim_start_matches('\u{feff}').replace("\r\n", "\n");
+        let trimmed = clean.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.starts_with("WEBVTT") {
+            let split = trimmed.find("\n\n");
+            if let Some(pos) = split {
+                if idx == 0 {
+                    header = trimmed[..pos]
+                        .lines()
+                        .filter(|l| !l.starts_with("X-TIMESTAMP-MAP"))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                }
+                let cues = trimmed[pos + 2..].trim();
+                if !cues.is_empty() {
+                    body_parts.push(cues.to_owned());
+                }
+            }
+        } else {
+            body_parts.push(trimmed.to_owned());
+        }
+    }
+    if body_parts.is_empty() {
+        format!("{header}\n")
+    } else {
+        format!("{header}\n\n{}\n", body_parts.join("\n\n"))
+    }
+}

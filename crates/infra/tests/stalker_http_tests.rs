@@ -654,3 +654,38 @@ async fn get_catalog_page_uses_server_max_page_items_for_has_more() {
     // 5 * 14 + 1 = 71 < 218 (old code used 5 * 50 + 1 = 251 >= 218 and returned false).
     assert!(page.has_more);
 }
+
+#[tokio::test]
+async fn get_catalog_page_resolves_relative_screenshot_uri() {
+    let server = MockServer::start().await;
+    Mock::given(query_param("type", "vod"))
+        .and(query_param("action", "get_ordered_list"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "js": {
+                "total_items": 1,
+                "max_page_items": 14,
+                "data": [
+                    {
+                        "id": 10,
+                        "name": "Poster Movie",
+                        "is_series": "0",
+                        "cmd": "/10",
+                        "screenshot_uri": "/stalker_portal/screenshots/42.jpg"
+                    }
+                ]
+            }
+        })))
+        .mount(&server)
+        .await;
+
+    let adapter = adapter_for(&server);
+    let page = adapter
+        .get_catalog_page(CatalogQuery::default())
+        .await
+        .unwrap();
+
+    assert_eq!(
+        page.items[0].poster_url.as_ref().unwrap().as_str(),
+        format!("{}/stalker_portal/screenshots/42.jpg", server.uri())
+    );
+}

@@ -14,8 +14,15 @@ use app_domain::chunk_planner::{
 };
 use app_domain::download::{DownloadProgress, DownloadedMedia};
 use app_domain::error::DomainError;
-use app_domain::hls::{parse_hls_playlist, HlsPlaylist};
+use app_domain::hls::{
+    concat_webvtt_segments, parse_hls_playlist, parse_hls_subtitle_payload, HlsPlaylist,
+    HlsSubtitlePayload, HlsSubtitleTrack,
+};
 use app_domain::ports::MediaDownloaderPort;
+use app_domain::subtitle::{
+    normalize_subtitle_to_utf8, sanitize_track_title, ExternalSubtitleInput, SubtitleLanguage,
+    MAX_SUBTITLE_BYTES,
+};
 use app_domain::value_objects::{MediaUrl, QualityHeight};
 use async_trait::async_trait;
 use backon::{ExponentialBuilder, Retryable};
@@ -177,8 +184,9 @@ impl ParallelMediaDownloader {
         url: &MediaUrl,
         quality: QualityHeight,
         cancel: &CancellationToken,
-    ) -> Result<(Vec<MediaUrl>, f64), DomainError> {
+    ) -> Result<(Vec<MediaUrl>, f64, Vec<HlsSubtitleTrack>), DomainError> {
         let mut current = url.clone();
+        let mut discovered_subs = Vec::new();
         for _ in 0..3 {
             let resp = self
                 .client_for(&current)
@@ -198,16 +206,171 @@ impl ParallelMediaDownloader {
             let text = std::str::from_utf8(&bytes)
                 .map_err(|e| DomainError::InvalidHlsManifest(format!("invalid UTF-8: {e}")))?;
             match parse_hls_playlist(text, &current, Some(quality))? {
-                HlsPlaylist::MasterVariant { url: next, .. } => current = next,
+                HlsPlaylist::MasterVariant {
+                    url: next,
+                    subtitles,
+                    ..
+                } => {
+                    if !subtitles.is_empty() {
+                        discovered_subs = subtitles;
+                    }
+                    current = next;
+                }
                 HlsPlaylist::Media {
                     segments,
                     total_duration_secs,
-                } => return Ok((segments, total_duration_secs)),
+                } => return Ok((segments, total_duration_secs, discovered_subs)),
             }
         }
         Err(DomainError::InvalidHlsManifest(
             "too many nested master playlists".to_owned(),
         ))
+    }
+
+    /// Peeks an HLS master playlist for advertised `#EXT-X-MEDIA:TYPE=SUBTITLES` languages.
+    pub async fn peek_hls_subtitle_langs(
+        &self,
+        url: &MediaUrl,
+        quality: QualityHeight,
+        cancel: &CancellationToken,
+    ) -> Vec<SubtitleLanguage> {
+        let mut current = url.clone();
+        for _ in 0..2 {
+            let Ok(resp) = self
+                .client_for(&current)
+                .get(current.as_str())
+                .timeout(Duration::from_secs(3))
+                .send()
+                .await
+            else {
+                return Vec::new();
+            };
+            if !resp.status().is_success() {
+                return Vec::new();
+            }
+            let Ok(bytes) = self
+                .read_capped_body(resp, MAX_MANIFEST_BYTES, cancel)
+                .await
+            else {
+                return Vec::new();
+            };
+            let Ok(text) = std::str::from_utf8(&bytes) else {
+                return Vec::new();
+            };
+            match parse_hls_playlist(text, &current, Some(quality)) {
+                Ok(HlsPlaylist::MasterVariant {
+                    url: next,
+                    subtitles,
+                    ..
+                }) => {
+                    if !subtitles.is_empty() {
+                        return subtitles.into_iter().filter_map(|s| s.language).collect();
+                    }
+                    current = next;
+                }
+                _ => return Vec::new(),
+            }
+        }
+        Vec::new()
+    }
+
+    async fn fetch_hls_subtitle_tracks(
+        &self,
+        tracks: &[HlsSubtitleTrack],
+        sub_dir: &Path,
+        cancel: &CancellationToken,
+    ) -> Vec<ExternalSubtitleInput> {
+        let mut out = Vec::new();
+        for (idx, track) in tracks.iter().enumerate() {
+            if cancel.is_cancelled() {
+                break;
+            }
+            let Some(sub_url) = &track.url else {
+                continue;
+            };
+            let Ok(body) = self.fetch_hls_subtitle_body(sub_url, cancel).await else {
+                continue;
+            };
+            let Ok((fmt, utf8)) = normalize_subtitle_to_utf8(body.as_bytes(), MAX_SUBTITLE_BYTES)
+            else {
+                continue;
+            };
+            if tokio::fs::create_dir_all(sub_dir).await.is_err() {
+                break;
+            }
+            let lang = track
+                .language
+                .clone()
+                .unwrap_or_else(|| SubtitleLanguage::parse("und").expect("und"));
+            let path = sub_dir.join(format!("hls_{idx}_{}.{}", lang.iso639_2(), fmt.extension()));
+            if tokio::fs::write(&path, utf8.as_bytes()).await.is_err() {
+                continue;
+            }
+            let title = if track.name.trim().is_empty() {
+                format!("{} (Provider HLS)", lang.display_name())
+            } else {
+                sanitize_track_title(&track.name, &lang)
+            };
+            out.push(ExternalSubtitleInput {
+                path,
+                language: lang,
+                title,
+                format: fmt,
+                offset_ms: 0,
+            });
+        }
+        out
+    }
+
+    async fn fetch_hls_subtitle_body(
+        &self,
+        sub_url: &MediaUrl,
+        cancel: &CancellationToken,
+    ) -> Result<String, DomainError> {
+        let resp = self
+            .client_for(sub_url)
+            .get(sub_url.as_str())
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await
+            .map_err(|e| DomainError::Network(e.to_string()))?;
+        if !resp.status().is_success() {
+            return Err(DomainError::Network(format!(
+                "HTTP {}",
+                resp.status().as_u16()
+            )));
+        }
+        let bytes = self
+            .read_capped_body(resp, MAX_SUBTITLE_BYTES, cancel)
+            .await?;
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        match parse_hls_subtitle_payload(&text, sub_url)? {
+            HlsSubtitlePayload::Direct(vtt) => Ok(vtt),
+            HlsSubtitlePayload::Segments(urls) => {
+                let mut total_bytes = 0usize;
+                let mut parts = Vec::with_capacity(urls.len());
+                for seg_url in urls {
+                    let s_resp = self
+                        .client_for(&seg_url)
+                        .get(seg_url.as_str())
+                        .timeout(Duration::from_secs(15))
+                        .send()
+                        .await
+                        .map_err(|e| DomainError::Network(e.to_string()))?;
+                    if !s_resp.status().is_success() {
+                        return Err(DomainError::Network(format!(
+                            "HTTP {}",
+                            s_resp.status().as_u16()
+                        )));
+                    }
+                    let cap = MAX_SUBTITLE_BYTES.saturating_sub(total_bytes);
+                    let seg_bytes = self.read_capped_body(s_resp, cap, cancel).await?;
+                    total_bytes = total_bytes.saturating_add(seg_bytes.len());
+                    parts.push(String::from_utf8_lossy(&seg_bytes).into_owned());
+                }
+                Ok(concat_webvtt_segments(&parts))
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -222,17 +385,28 @@ impl ParallelMediaDownloader {
         progress_tx: mpsc::Sender<DownloadProgress>,
         cancel: CancellationToken,
     ) -> Result<DownloadedMedia, DomainError> {
-        let (segments, total_duration) = if let Some(bytes) = initial_manifest_bytes {
+        let (segments, total_duration, hls_subs) = if let Some(bytes) = initial_manifest_bytes {
             let text = std::str::from_utf8(&bytes)
                 .map_err(|e| DomainError::InvalidHlsManifest(format!("invalid UTF-8: {e}")))?;
             match parse_hls_playlist(text, manifest_url, Some(quality))? {
-                HlsPlaylist::MasterVariant { url: next, .. } => {
-                    self.fetch_hls_manifest(&next, quality, &cancel).await?
+                HlsPlaylist::MasterVariant {
+                    url: next,
+                    subtitles,
+                    ..
+                } => {
+                    let (segs, dur, nested_subs) =
+                        self.fetch_hls_manifest(&next, quality, &cancel).await?;
+                    let subs = if nested_subs.is_empty() {
+                        subtitles
+                    } else {
+                        nested_subs
+                    };
+                    (segs, dur, subs)
                 }
                 HlsPlaylist::Media {
                     segments,
                     total_duration_secs,
-                } => (segments, total_duration_secs),
+                } => (segments, total_duration_secs, Vec::new()),
             }
         } else {
             self.fetch_hls_manifest(manifest_url, quality, &cancel)
@@ -376,10 +550,18 @@ impl ParallelMediaDownloader {
         flush_hls_writer(&mut writer).await?;
         remove_checkpoint(&hls_cp_path);
 
+        let subtitle_tracks = if hls_subs.is_empty() {
+            Vec::new()
+        } else {
+            self.fetch_hls_subtitle_tracks(&hls_subs, &tmp_dir.join("subs"), &cancel)
+                .await
+        };
+
         Ok(DownloadedMedia {
             raw_path: raw_dest.to_path_buf(),
             expected_duration_secs: Some(total_duration),
             bytes_written: total_written,
+            subtitle_tracks,
         })
     }
 
@@ -668,6 +850,7 @@ impl ParallelMediaDownloader {
             raw_path: raw_dest.to_path_buf(),
             expected_duration_secs: None,
             bytes_written: total_size,
+            subtitle_tracks: Vec::new(),
         })
     }
 
@@ -777,6 +960,7 @@ impl ParallelMediaDownloader {
             raw_path: raw_dest.to_path_buf(),
             expected_duration_secs: None,
             bytes_written: written,
+            subtitle_tracks: Vec::new(),
         })
     }
 }
@@ -1015,7 +1199,7 @@ impl MediaDownloaderPort for ParallelMediaDownloader {
         if !is_hls_prefix(&prefix) {
             return Ok(None);
         }
-        let (_segs, duration) = self.fetch_hls_manifest(url, quality, &cancel).await?;
+        let (_segs, duration, _subs) = self.fetch_hls_manifest(url, quality, &cancel).await?;
         Ok(Some(duration))
     }
 

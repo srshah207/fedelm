@@ -100,6 +100,7 @@ impl app_domain::ports::MediaDownloaderPort for SlowDownloader {
             raw_path: raw_dest.to_path_buf(),
             expected_duration_secs: Some(1.0),
             bytes_written: 2,
+            subtitle_tracks: Vec::new(),
         })
     }
 }
@@ -252,6 +253,7 @@ async fn resumable_skip_verifies_existing_mp4_without_downloading() {
     }
 }
 
+#[allow(clippy::too_many_lines)]
 #[tokio::test]
 async fn happy_path_transitions_all_stages_and_cleans_partial_dir() {
     let tmp = TempDir::new().unwrap();
@@ -286,6 +288,7 @@ async fn happy_path_transitions_all_stages_and_cleans_partial_dir() {
                 raw_path: raw.to_path_buf(),
                 expected_duration_secs: Some(30.0),
                 bytes_written: 6,
+                subtitle_tracks: Vec::new(),
             })
         });
 
@@ -541,6 +544,7 @@ async fn failed_download_retains_partial_dir_and_retry_completes() {
                     raw_path: raw.to_path_buf(),
                     expected_duration_secs: Some(1.0),
                     bytes_written: 12,
+                    subtitle_tracks: Vec::new(),
                 })
             }
         });
@@ -879,6 +883,7 @@ async fn cross_process_pause_and_resume_with_fresh_create_link() {
                 raw_path: raw.to_path_buf(),
                 expected_duration_secs: Some(1.0),
                 bytes_written: 7,
+                subtitle_tracks: Vec::new(),
             })
         });
     let mgr2 = DownloadManager::new(
@@ -986,6 +991,7 @@ async fn startup_crash_recovery_marks_stale_downloading_as_paused_and_resumes_cl
                 raw_path: raw.to_path_buf(),
                 expected_duration_secs: Some(1.0),
                 bytes_written: 2,
+                subtitle_tracks: Vec::new(),
             })
         });
     let mgr = DownloadManager::new(
@@ -1082,4 +1088,99 @@ async fn double_resume_guard_rejects_already_active_job() {
     let err = mgr.resume(job.id).await.unwrap_err();
     assert!(matches!(err, DomainError::JobAlreadyActive(_)));
     let _ = mgr.cancel(job.id, true).await;
+}
+
+#[tokio::test]
+async fn hls_provider_subtitle_tracks_pass_into_muxer_unless_policy_off() {
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+    let mut req = sample_req(&tmp.path().join("out"), pid, 1, 1080);
+    req.subtitle_policy = app_domain::subtitle::SubtitlePolicy::ProviderOnly;
+
+    let sub_path = tmp.path().join("hls_0_eng.vtt");
+    std::fs::write(&sub_path, "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi\n").unwrap();
+    let expected_sub = app_domain::subtitle::ExternalSubtitleInput {
+        path: sub_path,
+        language: app_domain::subtitle::SubtitleLanguage::parse("eng").unwrap(),
+        title: "eng t1".to_owned(),
+        format: app_domain::subtitle::NormalizedSubtitleFormat::WebVtt,
+        offset_ms: 0,
+    };
+
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(1)
+        .returning(|_, _| {
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/master.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let mut dl = MockMediaDownloaderPort::new();
+    let sub_clone = expected_sub.clone();
+    dl.expect_download_to_raw()
+        .times(1)
+        .returning(move |_, raw, _, _, _, _, _| {
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(1.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![sub_clone.clone()],
+            })
+        });
+
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .withf(|_, _, ext, _, _, _, _| ext.len() == 1 && ext[0].language.iso639_2() == "eng")
+        .times(1)
+        .returning(|_, _, _, out, _, _, _| {
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .times(1)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 1080,
+                has_audio: true,
+                duration_secs: 1.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(1)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let mgr = DownloadManager::new(Arc::new(portal), Arc::new(dl), Arc::new(muxer), store, 1);
+    let mut rx = mgr.subscribe();
+    let job = mgr.enqueue(req).await.unwrap();
+    loop {
+        match rx.recv().await.unwrap() {
+            DownloadEvent::Completed { job_id, .. } if job_id == job.id => break,
+            DownloadEvent::Failed { job_id, error } if job_id == job.id => {
+                panic!("unexpected failure: {error}")
+            }
+            _ => {}
+        }
+    }
 }

@@ -578,7 +578,7 @@ impl NormalizedSubtitleFormat {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExternalSubtitleInput {
     pub path: PathBuf,
     pub language: SubtitleLanguage,

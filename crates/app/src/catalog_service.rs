@@ -95,4 +95,52 @@ impl CatalogService {
         let _ = self;
         pick_file(files, language, quality).cloned()
     }
+
+    /// Picks a matching file, or the sole portal file when only one stream exists for playback.
+    pub fn resolve_playable_file(
+        &self,
+        files: &[MediaFile],
+        language: Option<&str>,
+        quality: QualityHeight,
+    ) -> Result<MediaFile, DomainError> {
+        if let [only] = files {
+            return Ok(only.clone());
+        }
+        self.resolve_episode_file(files, language, quality)
+    }
+
+    /// Resolves a playable movie file by querying `movie_id/0/0` first before `vod.cmd` fallback.
+    pub async fn resolve_movie_file(
+        &self,
+        vod: &VodItem,
+        language: Option<&str>,
+        quality: QualityHeight,
+    ) -> Result<MediaFile, DomainError> {
+        // Modern Stalker portals require the distinct file row ID from `movie_id/0/0` for `create_link`.
+        let files = self
+            .portal
+            .list_files(vod.id.clone(), "0".to_owned(), "0".to_owned())
+            .await?;
+        if !files.is_empty() {
+            return self.resolve_playable_file(&files, language, quality);
+        }
+        let cmd = vod
+            .cmd
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                DomainError::InvalidMediaUrl("title has no playable stream command".to_owned())
+            })?;
+        Ok(MediaFile {
+            id: vod.id.clone(),
+            video_id: vod.id.clone(),
+            series_id: "0".to_owned(),
+            name: vod.name.clone(),
+            cmd: cmd.to_owned(),
+            // Keep `vod.cmd` verbatim; `"custom"` rewrites it to `/media/file_{id}.mpg`.
+            protocol: "hls".to_owned(),
+            quality: Some(quality),
+        })
+    }
 }

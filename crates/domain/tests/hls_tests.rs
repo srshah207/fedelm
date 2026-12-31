@@ -133,3 +133,53 @@ fn master_playlist_allows_subtitle_renditions_as_metadata() {
         other @ HlsPlaylist::Media { .. } => panic!("expected MasterVariant, got {other:?}"),
     }
 }
+
+#[test]
+fn parse_hls_subtitle_payload_handles_playlist_and_direct_webvtt() {
+    use app_domain::hls::{parse_hls_subtitle_payload, HlsSubtitlePayload};
+
+    let base = MediaUrl::parse("https://media.example.test/subs/en.m3u8").unwrap();
+    let playlist = "\
+#EXTM3U
+#EXT-X-TARGETDURATION:10
+#EXTINF:5.0,
+seg_0.vtt
+#EXTINF:5.0,
+seg_1.vtt
+#EXT-X-ENDLIST
+";
+    match parse_hls_subtitle_payload(playlist, &base).unwrap() {
+        HlsSubtitlePayload::Segments(urls) => {
+            assert_eq!(urls.len(), 2);
+            assert_eq!(
+                urls[0].as_str(),
+                "https://media.example.test/subs/seg_0.vtt"
+            );
+            assert_eq!(
+                urls[1].as_str(),
+                "https://media.example.test/subs/seg_1.vtt"
+            );
+        }
+        other @ HlsSubtitlePayload::Direct(_) => panic!("expected Segments, got {other:?}"),
+    }
+
+    let direct = "\u{feff}WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello\n";
+    match parse_hls_subtitle_payload(direct, &base).unwrap() {
+        HlsSubtitlePayload::Direct(body) => assert!(body.starts_with("WEBVTT")),
+        other @ HlsSubtitlePayload::Segments(_) => panic!("expected Direct, got {other:?}"),
+    }
+}
+
+#[test]
+fn concat_webvtt_segments_strips_repeated_headers_and_timestamp_maps() {
+    use app_domain::hls::concat_webvtt_segments;
+
+    let s1 = "\u{feff}WEBVTT\nX-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:900000\n\n00:00:01.000 --> 00:00:02.000\nLine 1\n".to_owned();
+    let s2 = "WEBVTT\nX-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:900000\n\n00:00:03.000 --> 00:00:04.000\nLine 2\n".to_owned();
+    let merged = concat_webvtt_segments(&[s1, s2]);
+    assert!(merged.starts_with("WEBVTT\n"));
+    assert_eq!(merged.matches("WEBVTT").count(), 1);
+    assert!(merged.contains("Line 1"));
+    assert!(merged.contains("Line 2"));
+    assert!(!merged.starts_with('\u{feff}'));
+}

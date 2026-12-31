@@ -177,7 +177,10 @@ fn render_table(frame: &mut Frame<'_>, area: Rect, state: &mut AppState, focused
             let rating = item
                 .rating
                 .map_or_else(|| "—".to_owned(), |r| format!("{r:.1}"));
-            let added = item.added_at.as_deref().unwrap_or("—");
+            let added = item
+                .added_at
+                .as_deref()
+                .map_or("—", |s| s.get(..10).unwrap_or(s));
             Row::new(vec![
                 Cell::from(format!("{prefix}{}", item.name)),
                 Cell::from(kind),

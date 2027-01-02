@@ -520,6 +520,22 @@ impl AppBackend for DemoBackend {
         Ok(u64::try_from(delta).unwrap_or(0))
     }
 
+    async fn clear_failed_downloads(&self) -> Result<u64, DomainError> {
+        let mut guard = self.state.lock().await;
+        let before = guard.jobs.len();
+        guard.jobs.retain(|j| j.status != DownloadStatus::Failed);
+        let delta = before.saturating_sub(guard.jobs.len());
+        Ok(u64::try_from(delta).unwrap_or(0))
+    }
+
+    async fn delete_downloads(&self, ids: Vec<Uuid>) -> Result<u64, DomainError> {
+        let mut guard = self.state.lock().await;
+        let before = guard.jobs.len();
+        guard.jobs.retain(|j| !ids.contains(&j.id));
+        let delta = before.saturating_sub(guard.jobs.len());
+        Ok(u64::try_from(delta).unwrap_or(0))
+    }
+
     async fn load_subtitle_settings(&self) -> Result<SubtitleSettings, DomainError> {
         Ok(self.state.lock().await.subtitle_settings.clone())
     }

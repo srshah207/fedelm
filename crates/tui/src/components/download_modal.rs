@@ -23,7 +23,7 @@ pub fn render(
     opts: &DownloadOptionsState,
 ) {
     let theme = state.theme;
-    let rect = centered_rect(area, 76, 16);
+    let rect = centered_rect(area, 76, 17);
     let inner = render_sheet_block(
         frame,
         rect,
@@ -109,6 +109,7 @@ fn render_row(
         Style::new().fg(theme.text_secondary)
     };
     let label = match field {
+        DownloadOptionField::Scope => " Scope",
         DownloadOptionField::Language => " Language Filter",
         DownloadOptionField::Quality => " Quality",
         DownloadOptionField::EpisodeRange => " Episode Range",
@@ -127,6 +128,12 @@ fn render_row(
     };
     let style = Style::new().fg(theme.text_primary).bg(bg);
     match field {
+        DownloadOptionField::Scope => {
+            frame.render_widget(
+                Paragraph::new(format!("{} (←/→)", opts.scope.label())).style(style),
+                val_area,
+            );
+        }
         DownloadOptionField::Language => draw_input(
             frame,
             val_area,

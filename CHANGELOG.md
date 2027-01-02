@@ -3,6 +3,29 @@
 All notable changes to Fedelm are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] — 2027-01-01
+
+### Added
+
+- Unified cross-tab pane resizing (`pane_resize`): hover `┃` borders, drag dividers, double-click to reset, and nudge with `[` / `]`, with a consistent `22`-column sidebar across Library, Downloads, and Providers.
+- Simplified series download scopes (`Whole Season`, `All Seasons`, `Episodes`) with lazy episode expansion in the modal and `--all-seasons` CLI support.
+- Per-provider concurrency gate (`ProviderGate`) with editable `Max Concurrent Jobs (1..=4)` in Provider Preferences (Tab 3 `Auth & Defaults`) and automatic step-down to `1` on `HTTP 403`, plus `backon` single-stream `HTTP 403` retry with fresh `create_link`.
+- Pipeline separation between active network downloads and local post-processing (`Semaphore(2)` for subtitles/mux/verify/publish) so the next episode downloads while the previous episode muxes.
+- Multi-select checkboxes (`Space` / `a` / click), viewport scrolling (`↓`/`↑`/`PageUp`/`PageDown`/`Home`/`End`/mouse wheel), batch pause/resume/cancel/delete confirmation, `Clr Fail (F)`, and immediate `"Queueing…"` toast feedback in Downloads.
+
+### Fixed
+
+- Fixed movie downloads sending `series=1` instead of `series=0` to `create_link`, preventing Stalker portals from returning episode 1 of an unrelated asset.
+- Selected the best available fallback HLS variant when a portal lacks the requested resolution and verified output against `resolved_height`.
+- Fixed scrolled click-row hit-testing in Library catalog table and Providers view, sidebar/search focus transitions so arrow keys follow focus, and Inspector word-wrap scrolling.
+- Verified `output_path.is_file()` before marking Library items as downloaded on disk.
+- Moved toast notifications to bottom-center so Kitty/iTerm2/Sixel poster overlays never clip them.
+- Added SQLite `V6` migration moving legacy `(8, 2)` provider defaults to safer `(4, 1)` (4 connections, 1 active stream) while preserving custom settings.
+
+### Changed
+
+- Redesigned the Downloads tab into aligned columns with monochrome status glyphs, right-aligned metrics, calm amber paused states, short HTTP error tags (`403`/`404`/`429`/`458`/`Timeout`), and refreshed snapshots and showcase SVGs.
+
 ## [0.2.3] — 2026-12-31
 
 ### Added

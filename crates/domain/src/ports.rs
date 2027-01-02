@@ -136,6 +136,11 @@ pub trait PortalResolverPort: Send + Sync {
         &self,
         provider_id: Uuid,
     ) -> Result<Arc<dyn StalkerPortalPort>, DomainError>;
+
+    /// Optional per-provider job concurrency cap (`1..=4`); falls back to manager default.
+    async fn max_concurrent_jobs(&self, _provider_id: Uuid) -> Option<usize> {
+        None
+    }
 }
 
 /// Separate download-history persistence port honoring Interface Segregation.
@@ -151,6 +156,14 @@ pub trait DownloadHistoryStorePort: Send + Sync {
         limit: u32,
     ) -> Result<Vec<DownloadJobRecord>, DomainError>;
     async fn delete_completed_jobs(&self, provider_id: Option<Uuid>) -> Result<u64, DomainError>;
+    async fn delete_failed_jobs(&self, provider_id: Option<Uuid>) -> Result<u64, DomainError> {
+        let _ = provider_id;
+        Ok(0)
+    }
+    async fn delete_jobs(&self, ids: &[Uuid]) -> Result<u64, DomainError> {
+        let _ = ids;
+        Ok(0)
+    }
     async fn mark_interrupted_jobs_paused(&self, now: Timestamp) -> Result<u64, DomainError>;
     async fn update_progress_checkpoint(
         &self,

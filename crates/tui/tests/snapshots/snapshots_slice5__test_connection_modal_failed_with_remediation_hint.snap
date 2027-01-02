@@ -22,21 +22,21 @@ expression: rendered
 │                    ││    │ ○ Device Profile & Auth Verification                                               │                         ││
 │                    ││    │ ○ VOD Catalog Probe                                                                │                         ││
 │                    ││    │                                                                                    │─────────────────────────╯│
-│                    ││    │Remediation Hint:                                                                   │                         ▲│
-│                    ││    │portal redirected (HTTP 302); verify URL ends with /server/load.php, not /c/        │                         █│
-│                    ││    │                                                                                    │──────────────────────── █│
-│                    ││    │                                                                                    │a                        █│
-│                    ││    │                                                                                    │                         █│
-│                    ││    │                                                                                    │r Roy                    █│
-│                    ││    │                                                          Retry (r)    Close (Esc)  │                         █│
-│                    ││    ╰────────────────────────────────────────────────────────────────────────────────────╯disk                     █│
-│                    ││                                                                ││Subs:     eng (mov_text)                         █│
-│                    ││                                                                ││                                                 █│
-│                    ││                                                                ││SYNOPSIS                                         █│
-│                    ││                                                                ││An investigative journalist uncovers a web of    █│
-│                    ││                                                                ││forged broadcasts across the city.               ║│
-│                    ││                                                                ││                                                 ▼│
-│                    ││                                                                ││◄███████████████████████████████████████████████► │
+│                    ││    │Remediation Hint:                                                                   │                          │
+│                    ││    │portal redirected (HTTP 302); verify URL ends with /server/load.php, not /c/        │                          │
+│                    ││    │                                                                                    │────────────────────────  │
+│                    ││    │                                                                                    │a                         │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │r Roy                     │
+│                    ││    │                                                          Retry (r)    Close (Esc)  │                          │
+│                    ││    ╰────────────────────────────────────────────────────────────────────────────────────╯disk                      │
+│                    ││                                                                ││Subs:     eng (mov_text)                          │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││SYNOPSIS                                          │
+│                    ││                                                                ││An investigative journalist uncovers a web of     │
+│                    ││                                                                ││forged broadcasts across the city.                │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
 │                    ││                                                                ││                                                  │
 │                    ││ Showing 2 of 1420 · Page 1                                     ││ ▶ Play (p)   + Embed Subs   ⬇ DL (d)             │
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────╯

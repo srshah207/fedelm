@@ -4,6 +4,7 @@
 
 use ratatui::layout::{Constraint, Layout, Rect};
 
+use crate::pane_resize::PaneWidths;
 use crate::state::FocusPane;
 
 pub const WIDE_MIN_WIDTH: u16 = 120;
@@ -48,6 +49,16 @@ pub fn compute_shell_areas(
     inspector_open: bool,
     compact_focus: FocusPane,
 ) -> ShellAreas {
+    compute_shell_areas_with_widths(area, inspector_open, compact_focus, PaneWidths::default())
+}
+
+#[must_use]
+pub fn compute_shell_areas_with_widths(
+    area: Rect,
+    inspector_open: bool,
+    compact_focus: FocusPane,
+    widths: PaneWidths,
+) -> ShellAreas {
     let breakpoint = Breakpoint::from_width(area.width);
     let [titlebar, body, activity, hints] = Layout::vertical([
         Constraint::Length(1),
@@ -60,10 +71,11 @@ pub fn compute_shell_areas(
     match breakpoint {
         Breakpoint::Wide => {
             if inspector_open {
+                let (sb_w, insp_w) = widths.resolved_wide(area.width, true);
                 let [sidebar, main, inspector] = Layout::horizontal([
-                    Constraint::Length(22),
-                    Constraint::Min(46),
-                    Constraint::Length(52),
+                    Constraint::Length(sb_w),
+                    Constraint::Min(30),
+                    Constraint::Length(insp_w),
                 ])
                 .areas(body);
                 ShellAreas {
@@ -77,8 +89,9 @@ pub fn compute_shell_areas(
                     hints,
                 }
             } else {
+                let (sb_w, _) = widths.resolved_wide(area.width, false);
                 let [sidebar, main] =
-                    Layout::horizontal([Constraint::Length(24), Constraint::Min(48)]).areas(body);
+                    Layout::horizontal([Constraint::Length(sb_w), Constraint::Min(30)]).areas(body);
                 ShellAreas {
                     breakpoint,
                     titlebar,
@@ -92,8 +105,9 @@ pub fn compute_shell_areas(
             }
         }
         Breakpoint::Medium => {
+            let sb_w = widths.resolved_medium(area.width);
             let [sidebar, main] =
-                Layout::horizontal([Constraint::Length(22), Constraint::Min(30)]).areas(body);
+                Layout::horizontal([Constraint::Length(sb_w), Constraint::Min(30)]).areas(body);
             ShellAreas {
                 breakpoint,
                 titlebar,

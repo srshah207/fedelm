@@ -101,6 +101,7 @@ impl app_domain::ports::MediaDownloaderPort for SlowDownloader {
             expected_duration_secs: Some(1.0),
             bytes_written: 2,
             subtitle_tracks: Vec::new(),
+            resolved_height: None,
         })
     }
 }
@@ -289,6 +290,7 @@ async fn happy_path_transitions_all_stages_and_cleans_partial_dir() {
                 expected_duration_secs: Some(30.0),
                 bytes_written: 6,
                 subtitle_tracks: Vec::new(),
+                resolved_height: None,
             })
         });
 
@@ -545,6 +547,7 @@ async fn failed_download_retains_partial_dir_and_retry_completes() {
                     expected_duration_secs: Some(1.0),
                     bytes_written: 12,
                     subtitle_tracks: Vec::new(),
+                    resolved_height: None,
                 })
             }
         });
@@ -884,6 +887,7 @@ async fn cross_process_pause_and_resume_with_fresh_create_link() {
                 expected_duration_secs: Some(1.0),
                 bytes_written: 7,
                 subtitle_tracks: Vec::new(),
+                resolved_height: None,
             })
         });
     let mgr2 = DownloadManager::new(
@@ -992,6 +996,7 @@ async fn startup_crash_recovery_marks_stale_downloading_as_paused_and_resumes_cl
                 expected_duration_secs: Some(1.0),
                 bytes_written: 2,
                 subtitle_tracks: Vec::new(),
+                resolved_height: None,
             })
         });
     let mgr = DownloadManager::new(
@@ -1132,6 +1137,7 @@ async fn hls_provider_subtitle_tracks_pass_into_muxer_unless_policy_off() {
                 expected_duration_secs: Some(1.0),
                 bytes_written: 6,
                 subtitle_tracks: vec![sub_clone.clone()],
+                resolved_height: None,
             })
         });
 
@@ -1183,4 +1189,661 @@ async fn hls_provider_subtitle_tracks_pass_into_muxer_unless_policy_off() {
             _ => {}
         }
     }
+}
+
+#[tokio::test]
+async fn download_manager_verifies_against_resolved_hls_height_on_fallback() {
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+    let req = sample_req(&tmp.path().join("out"), pid, 1, 1080);
+
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(1)
+        .returning(|_, _| {
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/master.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let mut dl = MockMediaDownloaderPort::new();
+    dl.expect_download_to_raw()
+        .times(1)
+        .returning(|_, raw, _, _, _, _, _| {
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(1.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![],
+                resolved_height: Some(720),
+            })
+        });
+
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .times(1)
+        .returning(|_, _, _, out, _, _, _| {
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .withf(|_, height, _, _| height.get() == 720)
+        .times(1)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 720,
+                has_audio: true,
+                duration_secs: 1.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(1)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let mgr = DownloadManager::new(Arc::new(portal), Arc::new(dl), Arc::new(muxer), store, 1);
+    let mut rx = mgr.subscribe();
+    let job = mgr.enqueue(req).await.unwrap();
+    loop {
+        match rx.recv().await.unwrap() {
+            DownloadEvent::Completed { job_id, .. } if job_id == job.id => break,
+            DownloadEvent::Failed { job_id, error } if job_id == job.id => {
+                panic!("unexpected failure: {error}")
+            }
+            _ => {}
+        }
+    }
+}
+
+#[tokio::test]
+async fn movie_download_passes_series_zero_to_create_link() {
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+    let mut req = sample_req(&tmp.path().join("out"), pid, 1, 1080);
+    req.season_number = None;
+    req.episode_number = None;
+    req.source_file.series_id = "0".to_owned();
+
+    let seen_ep = Arc::new(std::sync::atomic::AtomicU32::new(u32::MAX));
+    let seen_ep_cb = Arc::clone(&seen_ep);
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(1)
+        .returning(move |_, ep_num| {
+            seen_ep_cb.store(ep_num, std::sync::atomic::Ordering::SeqCst);
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/movie.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let mut dl = MockMediaDownloaderPort::new();
+    dl.expect_download_to_raw()
+        .times(1)
+        .returning(|_, raw, _, _, _, _, _| {
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(6000.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![],
+                resolved_height: Some(1080),
+            })
+        });
+
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .times(1)
+        .returning(|_, _, _, out, _, _, _| {
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .times(1)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 1080,
+                has_audio: true,
+                duration_secs: 6000.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(1)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let mgr = DownloadManager::new(Arc::new(portal), Arc::new(dl), Arc::new(muxer), store, 1);
+    let mut rx = mgr.subscribe();
+    let job = mgr.enqueue(req).await.unwrap();
+    loop {
+        match rx.recv().await.unwrap() {
+            DownloadEvent::Completed { job_id, .. } if job_id == job.id => break,
+            DownloadEvent::Failed { job_id, error } if job_id == job.id => {
+                panic!("unexpected failure: {error}")
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(
+        seen_ep.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "movie create_link must pass series=0 so Stalker portals do not return episode 1"
+    );
+}
+
+struct FixedConcurrencyResolver {
+    portal: Arc<dyn app_domain::ports::StalkerPortalPort>,
+    max_jobs: usize,
+}
+
+#[async_trait::async_trait]
+impl app_domain::ports::PortalResolverPort for FixedConcurrencyResolver {
+    async fn resolve_portal(
+        &self,
+        _provider_id: Uuid,
+    ) -> Result<Arc<dyn app_domain::ports::StalkerPortalPort>, DomainError> {
+        Ok(Arc::clone(&self.portal))
+    }
+
+    async fn max_concurrent_jobs(&self, _provider_id: Uuid) -> Option<usize> {
+        Some(self.max_jobs)
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+#[tokio::test]
+async fn provider_semaphore_serializes_when_max_concurrent_jobs_is_one() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(2)
+        .returning(|_, _| {
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/ep.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let active = Arc::new(AtomicUsize::new(0));
+    let peak = Arc::new(AtomicUsize::new(0));
+    let a_cb = Arc::clone(&active);
+    let p_cb = Arc::clone(&peak);
+    let mut dl = MockMediaDownloaderPort::new();
+    dl.expect_download_to_raw()
+        .times(2)
+        .returning(move |_, raw, _, _, _, _, _| {
+            let cur = a_cb.fetch_add(1, Ordering::SeqCst) + 1;
+            p_cb.fetch_max(cur, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(80));
+            a_cb.fetch_sub(1, Ordering::SeqCst);
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(1.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![],
+                resolved_height: Some(1080),
+            })
+        });
+
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .times(2)
+        .returning(|_, _, _, out, _, _, _| {
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .times(2)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 1080,
+                has_audio: true,
+                duration_secs: 1.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(2)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let resolver: Arc<dyn app_domain::ports::PortalResolverPort> =
+        Arc::new(FixedConcurrencyResolver {
+            portal: Arc::new(portal),
+            max_jobs: 1,
+        });
+    // Pass global=4 to prove the per-provider limit (1) takes precedence.
+    let mgr = DownloadManager::new(
+        Arc::new(MockStalkerPortalPort::new()),
+        Arc::new(dl),
+        Arc::new(muxer),
+        store,
+        4,
+    )
+    .with_portal_resolver(resolver);
+    let mut rx = mgr.subscribe();
+    let j1 = mgr
+        .enqueue(sample_req(&tmp.path().join("out"), pid, 1, 1080))
+        .await
+        .unwrap();
+    let j2 = mgr
+        .enqueue(sample_req(&tmp.path().join("out"), pid, 2, 1080))
+        .await
+        .unwrap();
+    let mut done = 0_usize;
+    while done < 2 {
+        match rx.recv().await.unwrap() {
+            DownloadEvent::Completed { job_id, .. } if job_id == j1.id || job_id == j2.id => {
+                done += 1;
+            }
+            DownloadEvent::Failed { error, .. } => panic!("unexpected failure: {error}"),
+            _ => {}
+        }
+    }
+    assert_eq!(peak.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn single_job_403_retries_with_fresh_create_link_and_succeeds() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+
+    let link_calls = Arc::new(AtomicUsize::new(0));
+    let lc = Arc::clone(&link_calls);
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(2)
+        .returning(move |_, _| {
+            lc.fetch_add(1, Ordering::SeqCst);
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/ep.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let dl_calls = Arc::new(AtomicUsize::new(0));
+    let dc = Arc::clone(&dl_calls);
+    let mut dl = MockMediaDownloaderPort::new();
+    dl.expect_download_to_raw()
+        .times(2)
+        .returning(move |_, raw, _, _, _, _, _| {
+            if dc.fetch_add(1, Ordering::SeqCst) == 0 {
+                return Err(DomainError::Network("HTTP 403".to_owned()));
+            }
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(1.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![],
+                resolved_height: Some(1080),
+            })
+        });
+
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .times(1)
+        .returning(|_, _, _, out, _, _, _| {
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .times(1)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 1080,
+                has_audio: true,
+                duration_secs: 1.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(1)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let resolver: Arc<dyn app_domain::ports::PortalResolverPort> =
+        Arc::new(FixedConcurrencyResolver {
+            portal: Arc::new(portal),
+            max_jobs: 1,
+        });
+    let mgr = DownloadManager::new(
+        Arc::new(MockStalkerPortalPort::new()),
+        Arc::new(dl),
+        Arc::new(muxer),
+        store,
+        1,
+    )
+    .with_portal_resolver(resolver);
+    let mut rx = mgr.subscribe();
+    let job = mgr
+        .enqueue(sample_req(&tmp.path().join("out"), pid, 1, 1080))
+        .await
+        .unwrap();
+    loop {
+        match rx.recv().await.unwrap() {
+            DownloadEvent::Completed { job_id, .. } if job_id == job.id => break,
+            DownloadEvent::Failed { job_id, error } if job_id == job.id => {
+                panic!("expected single-job 403 retry to succeed, got: {error}")
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(link_calls.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn multi_job_403_auto_steps_down_to_one_and_retries() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(2)
+        .returning(|_, _| {
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/ep.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_cb = Arc::clone(&calls);
+    let mut dl = MockMediaDownloaderPort::new();
+    dl.expect_download_to_raw()
+        .times(2)
+        .returning(move |_, raw, _, _, _, _, _| {
+            if calls_cb.fetch_add(1, Ordering::SeqCst) == 0 {
+                return Err(DomainError::Network("HTTP 403".to_owned()));
+            }
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(1.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![],
+                resolved_height: Some(1080),
+            })
+        });
+
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .times(1)
+        .returning(|_, _, _, out, _, _, _| {
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .times(1)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 1080,
+                has_audio: true,
+                duration_secs: 1.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(1)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let resolver: Arc<dyn app_domain::ports::PortalResolverPort> =
+        Arc::new(FixedConcurrencyResolver {
+            portal: Arc::new(portal),
+            max_jobs: 2,
+        });
+    let mgr = DownloadManager::new(
+        Arc::new(MockStalkerPortalPort::new()),
+        Arc::new(dl),
+        Arc::new(muxer),
+        store,
+        2,
+    )
+    .with_portal_resolver(resolver);
+    let mut rx = mgr.subscribe();
+    let job = mgr
+        .enqueue(sample_req(&tmp.path().join("out"), pid, 1, 1080))
+        .await
+        .unwrap();
+    loop {
+        match rx.recv().await.unwrap() {
+            DownloadEvent::Completed { job_id, .. } if job_id == job.id => break,
+            DownloadEvent::Failed { job_id, error } if job_id == job.id => {
+                panic!("expected auto step-down retry to succeed, got: {error}")
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[allow(clippy::too_many_lines)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn download_permit_released_before_post_process_allows_next_download() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let tmp = TempDir::new().unwrap();
+    let store = Arc::new(SqliteProviderStore::open_in_memory().unwrap());
+    let pid = Uuid::new_v4();
+    insert_test_provider(&store, pid).await;
+
+    let mut portal = MockStalkerPortalPort::new();
+    portal
+        .expect_create_link_with_subtitles()
+        .times(2)
+        .returning(|_, _| {
+            Ok(app_domain::subtitle::ResolvedMediaLink {
+                url: MediaUrl::parse("https://media.example.test/ep.m3u8").unwrap(),
+                subtitles: vec![],
+            })
+        });
+
+    let job2_started_dl = Arc::new(AtomicBool::new(false));
+    let j2_flag_dl = Arc::clone(&job2_started_dl);
+    let dl_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let dc = Arc::clone(&dl_count);
+    let mut dl = MockMediaDownloaderPort::new();
+    dl.expect_download_to_raw()
+        .times(2)
+        .returning(move |_, raw, _, _, _, _, _| {
+            if dc.fetch_add(1, Ordering::SeqCst) == 1 {
+                j2_flag_dl.store(true, Ordering::SeqCst);
+            }
+            std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+            std::fs::write(raw, b"tsdata").unwrap();
+            Ok(DownloadedMedia {
+                raw_path: raw.to_path_buf(),
+                expected_duration_secs: Some(1.0),
+                bytes_written: 6,
+                subtitle_tracks: vec![],
+                resolved_height: Some(1080),
+            })
+        });
+
+    let j2_flag_mux = Arc::clone(&job2_started_dl);
+    let mux_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let mc = Arc::clone(&mux_count);
+    let mut muxer = MockMuxerPort::new();
+    muxer
+        .expect_probe_binaries()
+        .returning(|| FfmpegCapabilities {
+            ffmpeg_path: Some(PathBuf::from("/usr/bin/ffmpeg")),
+            ffprobe_path: Some(PathBuf::from("/usr/bin/ffprobe")),
+        });
+    muxer
+        .expect_mux_with_subtitles()
+        .times(2)
+        .returning(move |_, _, _, out, _, _, _| {
+            if mc.fetch_add(1, Ordering::SeqCst) == 0 {
+                // First job waits up to 2s for job 2 to start downloading concurrently.
+                for _ in 0..40 {
+                    if j2_flag_mux.load(Ordering::SeqCst) {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                assert!(
+                    j2_flag_mux.load(Ordering::SeqCst),
+                    "job 2 must start downloading while job 1 is in local muxing"
+                );
+            }
+            std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+            std::fs::write(out, b"mp4").unwrap();
+            Ok(vec![])
+        });
+    muxer
+        .expect_verify_output()
+        .times(2)
+        .returning(|_, _, _, _| {
+            Ok(MediaInspection {
+                video_height: 1080,
+                has_audio: true,
+                duration_secs: 1.0,
+                subtitles: vec![],
+            })
+        });
+    muxer
+        .expect_atomic_publish_noclobber()
+        .times(2)
+        .returning(|src, dst| {
+            std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
+            std::fs::copy(src, dst).unwrap();
+            Ok(())
+        });
+
+    let resolver: Arc<dyn app_domain::ports::PortalResolverPort> =
+        Arc::new(FixedConcurrencyResolver {
+            portal: Arc::new(portal),
+            max_jobs: 1,
+        });
+    let mgr = DownloadManager::new(
+        Arc::new(MockStalkerPortalPort::new()),
+        Arc::new(dl),
+        Arc::new(muxer),
+        store,
+        1,
+    )
+    .with_portal_resolver(resolver);
+    let mut rx = mgr.subscribe();
+    let j1 = mgr
+        .enqueue(sample_req(&tmp.path().join("out"), pid, 1, 1080))
+        .await
+        .unwrap();
+    let j2 = mgr
+        .enqueue(sample_req(&tmp.path().join("out"), pid, 2, 1080))
+        .await
+        .unwrap();
+    let mut done = 0_usize;
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while done < 2 {
+            match rx.recv().await.unwrap() {
+                DownloadEvent::Completed { job_id, .. } if job_id == j1.id || job_id == j2.id => {
+                    done += 1;
+                }
+                DownloadEvent::Failed { error, .. } => panic!("unexpected failure: {error}"),
+                _ => {}
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for pipelined jobs to complete");
 }

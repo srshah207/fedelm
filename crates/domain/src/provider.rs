@@ -14,8 +14,8 @@ use crate::device_profile::{DeviceIdentitySummary, DeviceProfile, DeviceSecrets}
 use crate::error::DomainError;
 use crate::value_objects::{MacAddress, PortalUrl, QualityHeight};
 
-pub const DEFAULT_MAX_CONNECTIONS: u8 = 8;
-pub const DEFAULT_MAX_CONCURRENT_JOBS: u8 = 2;
+pub const DEFAULT_MAX_CONNECTIONS: u8 = 4;
+pub const DEFAULT_MAX_CONCURRENT_JOBS: u8 = 1;
 pub const DEFAULT_CHUNK_SIZE_MB: u8 = 4;
 
 /// Validates per-provider download concurrency bounds to prevent account throttling.

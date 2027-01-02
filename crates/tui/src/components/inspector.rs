@@ -8,7 +8,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Paragraph, Wrap};
 use ratatui::Frame;
-use tui_scrollview::{ScrollView, ScrollViewState};
+use tui_scrollview::{ScrollView, ScrollViewState, ScrollbarVisibility};
 
 use crate::layout_map::{HitTarget, ScrollTarget};
 use crate::state::{AppState, FocusPane};
@@ -17,13 +17,59 @@ use crate::theme::Theme;
 pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
     let theme = state.theme;
     let focused = state.focus == FocusPane::Inspector;
+    let item_opt = state.library.selected_item().cloned();
+    let verified_job = item_opt
+        .as_ref()
+        .and_then(|item| state.downloads.verified_job_for_vod(&item.id).cloned());
+    let verified = verified_job.is_some();
+    let sub_summary = verified_job
+        .as_ref()
+        .and_then(|j| j.subtitle_summary.clone());
+
+    let inner_preview = Rect::new(
+        area.x.saturating_add(1),
+        area.y.saturating_add(1),
+        area.width.saturating_sub(2),
+        area.height.saturating_sub(2),
+    );
+    let poster_h =
+        u16::try_from((usize::from(inner_preview.height) * 54 / 100).clamp(7, 22)).unwrap_or(14);
+    let details_h = inner_preview.height.saturating_sub(poster_h + 2);
+    let built_details = item_opt.as_ref().map(|item| {
+        let p = build_details_paragraph(
+            theme,
+            item,
+            verified,
+            sub_summary.as_deref(),
+            inner_preview.width,
+        );
+        let text_w = inner_preview.width.saturating_sub(1).max(1);
+        let full_h = u16::try_from(p.line_count(text_w)).unwrap_or(u16::MAX);
+        let max_scroll = full_h.saturating_sub(details_h);
+        (p, text_w, full_h, max_scroll)
+    });
+
+    let title = match built_details.as_ref().map(|(_, _, _, m)| *m) {
+        Some(max_scroll) if max_scroll > 0 => {
+            let clamped = state.library.inspector_scroll.min(max_scroll);
+            state.library.inspector_scroll = clamped;
+            let up = if clamped > 0 { "▲" } else { " " };
+            let dn = if clamped < max_scroll { "▼" } else { " " };
+            format!(" Inspector {up}{dn} ")
+        }
+        _ => {
+            state.library.inspector_scroll = 0;
+            " Inspector ".to_owned()
+        }
+    };
+
     let block = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(theme.border_style(focused))
         .style(theme.sidebar_style())
         .title(Span::styled(
-            " Inspector ",
+            title,
             Style::new()
                 .fg(theme.text_secondary)
                 .add_modifier(Modifier::BOLD),
@@ -34,7 +80,7 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
         return;
     }
 
-    let Some(item) = state.library.selected_item().cloned() else {
+    let (Some(item), Some((paragraph, text_w, full_h, _))) = (item_opt, built_details) else {
         if state.library.is_loading {
             render_inspector_skeleton(frame, inner, state);
             return;
@@ -48,14 +94,11 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
         return;
     };
 
-    let verified_job = state.downloads.verified_job_for_vod(&item.id).cloned();
-    let verified = verified_job.is_some();
-    let sub_summary = verified_job
-        .as_ref()
-        .and_then(|j| j.subtitle_summary.clone());
-    // Maximize poster artwork (~54% of Inspector height) so posters dominate visually.
-    let poster_h = (usize::from(inner.height) * 54 / 100).clamp(7, 22);
-    let poster_h = u16::try_from(poster_h).unwrap_or(14);
+    // Register wheel scroll over the entire Inspector panel (poster + details).
+    state
+        .layout_map
+        .register_scroll_zone(ScrollTarget::Inspector, inner);
+
     let [poster_area, details_area, cta_area] = Layout::vertical([
         Constraint::Length(poster_h),
         Constraint::Min(3),
@@ -64,18 +107,15 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
     .areas(inner);
 
     render_poster_slot(frame, poster_area, state, &item);
-    state
-        .layout_map
-        .register_scroll_zone(ScrollTarget::Inspector, details_area);
-    render_details_scrollview(
-        frame,
-        details_area,
-        theme,
-        &item,
-        verified,
-        sub_summary.as_deref(),
-        state.library.inspector_scroll,
-    );
+    let content_h = full_h.max(details_area.height);
+    let max_scroll = full_h.saturating_sub(details_area.height);
+    let scroll_y = state.library.inspector_scroll.min(max_scroll);
+    state.library.inspector_scroll = scroll_y;
+    let mut sv = ScrollView::new(Size::new(text_w, content_h))
+        .horizontal_scrollbar_visibility(ScrollbarVisibility::Never);
+    sv.render_widget(paragraph, Rect::new(0, 0, text_w, content_h));
+    let mut sv_state = ScrollViewState::with_offset(ratatui::layout::Position::new(0, scroll_y));
+    frame.render_stateful_widget(sv, details_area, &mut sv_state);
     render_ctas(frame, cta_area, state, item.kind, verified);
 }
 
@@ -162,15 +202,13 @@ fn render_poster_slot(frame: &mut Frame<'_>, area: Rect, state: &mut AppState, i
     );
 }
 
-fn render_details_scrollview(
-    frame: &mut Frame<'_>,
-    area: Rect,
+fn build_details_paragraph(
     theme: Theme,
     item: &VodItem,
     verified: bool,
     sub_summary: Option<&str>,
-    scroll_y: u16,
-) {
+    width: u16,
+) -> Paragraph<'static> {
     let year = item.year.map_or_else(|| "—".to_owned(), |y| y.to_string());
     let rating = item
         .rating
@@ -190,7 +228,7 @@ fn render_details_scrollview(
         item.actors.join(", ")
     };
 
-    let mut lines = vec![
+    let lines = vec![
         Line::from(Span::styled(
             item.name.clone(),
             Style::new()
@@ -202,13 +240,21 @@ fn render_details_scrollview(
             Style::new().fg(theme.accent),
         )),
         Line::from(Span::styled(
-            "─".repeat(usize::from(area.width.saturating_sub(2))),
+            "─".repeat(usize::from(width.saturating_sub(2))),
             Style::new().fg(theme.border_unfocused),
         )),
-        meta_line("Genre:    ", &genres, theme),
-        meta_line("Director: ", item.director.as_deref().unwrap_or("—"), theme),
-        meta_line("Cast:     ", &cast, theme),
-        meta_line("Added:    ", item.added_at.as_deref().unwrap_or("—"), theme),
+        meta_line("Genre:    ", genres, theme),
+        meta_line(
+            "Director: ",
+            item.director.as_deref().unwrap_or("—").to_owned(),
+            theme,
+        ),
+        meta_line("Cast:     ", cast, theme),
+        meta_line(
+            "Added:    ",
+            item.added_at.as_deref().unwrap_or("—").to_owned(),
+            theme,
+        ),
         Line::from(vec![
             Span::styled("Disk:     ", Style::new().fg(theme.text_muted)),
             if verified {
@@ -235,22 +281,15 @@ fn render_details_scrollview(
         Line::from(Span::styled(
             item.description
                 .as_deref()
-                .unwrap_or("No synopsis provided by portal."),
+                .unwrap_or("No synopsis provided by portal.")
+                .to_owned(),
             Style::new().fg(theme.text_primary),
         )),
     ];
-    let content_h = u16::try_from(lines.len().saturating_add(4)).unwrap_or(20);
-    let mut sv = ScrollView::new(Size::new(area.width, content_h.max(area.height)));
-    let p_area = Rect::new(0, 0, area.width, content_h.max(area.height));
-    sv.render_widget(
-        Paragraph::new(std::mem::take(&mut lines)).wrap(Wrap { trim: false }),
-        p_area,
-    );
-    let mut sv_state = ScrollViewState::with_offset(ratatui::layout::Position::new(0, scroll_y));
-    frame.render_stateful_widget(sv, area, &mut sv_state);
+    Paragraph::new(lines).wrap(Wrap { trim: false })
 }
 
-fn meta_line<'a>(label: &'a str, value: &'a str, theme: Theme) -> Line<'a> {
+fn meta_line(label: &'static str, value: String, theme: Theme) -> Line<'static> {
     Line::from(vec![
         Span::styled(label, Style::new().fg(theme.text_muted)),
         Span::styled(value, Style::new().fg(theme.text_primary)),

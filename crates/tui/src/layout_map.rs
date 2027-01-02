@@ -5,6 +5,7 @@
 use app_domain::vod::SortField;
 use ratatui::layout::{Position, Rect};
 
+use crate::pane_resize::{DividerId, ResizeHandle};
 use crate::state::{ActiveTab, KindFilter};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +34,7 @@ pub enum HitTarget {
     ProviderTabRow(usize),
     DownloadTabAction(DownloadTabButton),
     DownloadTabRow(usize),
+    DownloadCheck(usize),
     ModalConfirm,
     ModalCancel,
 }
@@ -53,6 +55,8 @@ pub enum DownloadTabButton {
     Cancel,
     Discard,
     ClearCompleted,
+    ClearFailed,
+    ToggleAll,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,12 +70,14 @@ pub enum ScrollTarget {
 pub struct LayoutMap {
     clicks: Vec<(Rect, HitTarget)>,
     scrolls: Vec<(Rect, ScrollTarget)>,
+    dividers: Vec<ResizeHandle>,
 }
 
 impl LayoutMap {
     pub fn clear(&mut self) {
         self.clicks.clear();
         self.scrolls.clear();
+        self.dividers.clear();
     }
 
     pub fn register_click(&mut self, rect: Rect, target: HitTarget) {
@@ -100,6 +106,31 @@ impl LayoutMap {
         if rect.width > 0 && rect.height > 0 {
             self.scrolls.push((rect, target));
         }
+    }
+
+    pub fn register_divider(&mut self, id: DividerId, x: u16, y_start: u16, y_end: u16) {
+        if y_end > y_start {
+            self.dividers.push(ResizeHandle {
+                id,
+                x,
+                y_start,
+                y_end,
+            });
+        }
+    }
+
+    #[must_use]
+    pub fn dividers(&self) -> &[ResizeHandle] {
+        &self.dividers
+    }
+
+    #[must_use]
+    pub fn hit_test_divider(&self, col: u16, row: u16) -> Option<DividerId> {
+        self.dividers
+            .iter()
+            .rev()
+            .find(|h| h.contains(col, row))
+            .map(|h| h.id)
     }
 
     /// Last-registered overlapping target wins so floating modals capture clicks over panes.

@@ -375,3 +375,294 @@ fn download_progress_updates_chunks_and_completion_clears_live_progress() {
     assert!(!state.downloads.live_progress.contains_key(&job_id));
     assert_eq!(state.downloads.jobs[0].status, DownloadStatus::Completed);
 }
+
+#[test]
+fn series_modal_supports_whole_season_all_seasons_and_lazy_multi_season_selection() {
+    use app_domain::vod::{Episode, Season};
+    use app_tui::download_options::DownloadScope;
+
+    let (mut state, _, _) = seeded_state(true);
+    let vod = VodItem {
+        id: "show-1".to_owned(),
+        name: "Multi Season Show".to_owned(),
+        kind: VodKind::Series,
+        year: Some(2025),
+        rating: None,
+        genres: vec![],
+        director: None,
+        actors: vec![],
+        description: None,
+        poster_url: None,
+        added_at: None,
+        cmd: None,
+        legacy_series_episodes: vec![],
+        imdb_id: None,
+        tmdb_id: None,
+    };
+    state.library.items.push(vod.clone());
+
+    // 1. Pressing `d` straight in Library opens WholeSeason -> cycle to AllSeasons -> sentinel request.
+    let _ = reduce(&mut state, press(KeyCode::Char('d')));
+    let Some(ModalState::DownloadOptions(opts)) = &mut state.modal else {
+        panic!("expected DownloadOptions");
+    };
+    assert_eq!(opts.scope, DownloadScope::WholeSeason);
+    opts.cycle_scope(true);
+    assert_eq!(opts.scope, DownloadScope::AllSeasons);
+    let effects = reduce(&mut state, ctrl('s'));
+    assert_eq!(effects, vec![Effect::EnqueueDownloads]);
+    let all_reqs = state.pending_downloads.pop_front().expect("requests");
+    assert_eq!(all_reqs.len(), 1);
+    assert_eq!(all_reqs[0].source_file.protocol, "lazy_all_seasons");
+
+    // 2. Multi-season checked episodes with NO preloaded files preserve each episode's true season.
+    let mut drill = SeriesDrillDown::new(vod);
+    drill.seasons = vec![
+        Season {
+            id: "s1".to_owned(),
+            video_id: "show-1".to_owned(),
+            name: "Season 1".to_owned(),
+            number: 1,
+        },
+        Season {
+            id: "s2".to_owned(),
+            video_id: "show-1".to_owned(),
+            name: "Season 2".to_owned(),
+            number: 2,
+        },
+    ];
+    drill.episodes_by_season.insert(
+        "s1".to_owned(),
+        vec![Episode {
+            id: "e1".to_owned(),
+            video_id: "show-1".to_owned(),
+            season_id: "s1".to_owned(),
+            number: 1,
+            name: "Ep 1".to_owned(),
+            cmd: String::new(),
+            protocol: "custom".to_owned(),
+        }],
+    );
+    drill.episodes_by_season.insert(
+        "s2".to_owned(),
+        vec![Episode {
+            id: "e2".to_owned(),
+            video_id: "show-1".to_owned(),
+            season_id: "s2".to_owned(),
+            number: 3,
+            name: "Ep 3".to_owned(),
+            cmd: String::new(),
+            protocol: "custom".to_owned(),
+        }],
+    );
+    drill.selected_episode_ids.insert("e1".to_owned());
+    drill.selected_episode_ids.insert("e2".to_owned());
+    state.library.drill_down = Some(drill);
+
+    let _ = reduce(&mut state, press(KeyCode::Char('d')));
+    let effects = reduce(&mut state, ctrl('s'));
+    assert_eq!(effects, vec![Effect::EnqueueDownloads]);
+    let multi_reqs = state.pending_downloads.pop_front().expect("multi requests");
+    assert_eq!(multi_reqs.len(), 2);
+    assert_eq!(multi_reqs[0].season_number, Some(1));
+    assert_eq!(multi_reqs[0].episode_number, Some(1));
+    assert_eq!(multi_reqs[0].source_file.protocol, "lazy");
+    assert_eq!(multi_reqs[1].season_number, Some(2));
+    assert_eq!(multi_reqs[1].episode_number, Some(3));
+    assert_eq!(multi_reqs[1].source_file.protocol, "lazy");
+}
+
+#[test]
+fn downloads_view_scrolls_to_keep_selected_job_visible() {
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+
+    let (mut state, _, ts) = seeded_state(true);
+    state.active_tab = ActiveTab::Downloads;
+    state.downloads.jobs = (0..12)
+        .map(|i| {
+            let mut j = sample_job(i, DownloadStatus::Failed, ts);
+            j.title = format!("Job-{i:02}");
+            j
+        })
+        .collect();
+    state.downloads.selected_job_idx = 11;
+
+    let mut term = Terminal::new(TestBackend::new(120, 16)).expect("test terminal");
+    term.draw(|f| app_tui::components::render(f, &mut state))
+        .expect("draw downloads");
+    let text: String = term
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .map(ratatui::buffer::Cell::symbol)
+        .collect();
+    assert!(
+        text.contains("Job-11"),
+        "expected Job-11 visible after scrolling downloads view"
+    );
+    assert!(state.downloads.scroll_offset > 0);
+}
+
+#[test]
+fn downloads_tab_clear_failed_key_and_button_emit_effect() {
+    let (mut state, _, ts) = seeded_state(true);
+    state.active_tab = ActiveTab::Downloads;
+    state.downloads.jobs = vec![sample_job(1, DownloadStatus::Failed, ts)];
+
+    let key_eff = reduce(&mut state, press(KeyCode::Char('F')));
+    assert!(key_eff.contains(&Effect::ClearFailedDownloads));
+
+    let btn_eff = app_tui::reducer_downloads::handle_download_button(
+        &mut state,
+        app_tui::layout_map::DownloadTabButton::ClearFailed,
+    );
+    assert!(btn_eff.contains(&Effect::ClearFailedDownloads));
+}
+
+#[test]
+fn submitting_download_modal_pushes_immediate_queueing_toast() {
+    let (mut state, _, _) = seeded_state(true);
+    state.library.items.push(VodItem {
+        id: "m1".to_owned(),
+        name: "My Movie".to_owned(),
+        kind: VodKind::Movie,
+        year: Some(2025),
+        rating: None,
+        genres: vec![],
+        director: None,
+        actors: vec![],
+        description: None,
+        poster_url: None,
+        added_at: None,
+        cmd: Some("/media/1.mpg".to_owned()),
+        legacy_series_episodes: vec![],
+        imdb_id: None,
+        tmdb_id: None,
+    });
+    let _ = reduce(&mut state, press(KeyCode::Char('d')));
+    let _ = reduce(&mut state, ctrl('s'));
+    assert!(
+        state.toasts.iter().any(|t| t.message.contains("Queueing")),
+        "expected immediate Queueing toast, got {:?}",
+        state.toasts
+    );
+}
+
+#[test]
+fn verified_job_for_vod_requires_existing_file_on_disk() {
+    let (mut state, _, ts) = seeded_state(true);
+    let tmp_path = std::env::temp_dir().join(format!("fedelm-disk-test-{}.mp4", Uuid::new_v4()));
+    let mut job = sample_job(1, DownloadStatus::Completed, ts);
+    job.vod_id = "vod-disk".to_owned();
+    job.output_path.clone_from(&tmp_path);
+    state.downloads.jobs = vec![job];
+
+    assert!(
+        state.downloads.verified_job_for_vod("vod-disk").is_none(),
+        "missing file on disk must not appear verified"
+    );
+
+    std::fs::write(&tmp_path, b"ok").expect("write temp file");
+    let found = state.downloads.verified_job_for_vod("vod-disk").is_some();
+    let _ = std::fs::remove_file(&tmp_path);
+    assert!(found, "existing file on disk must appear verified");
+}
+
+#[test]
+fn switching_to_downloads_from_sidebar_or_search_focuses_main_for_arrows() {
+    use app_tui::state::FocusPane;
+    let (mut state, _, ts) = seeded_state(true);
+    state.downloads.jobs = (0..8)
+        .map(|i| sample_job(i, DownloadStatus::Failed, ts))
+        .collect();
+    state.focus = FocusPane::Sidebar;
+
+    // Key '2' from Sidebar switches to Downloads and hands focus to Main.
+    let _ = reduce(&mut state, press(KeyCode::Char('2')));
+    assert_eq!(state.active_tab, ActiveTab::Downloads);
+    assert_eq!(state.focus, FocusPane::Main);
+
+    let _ = reduce(&mut state, press(KeyCode::Down));
+    assert_eq!(state.downloads.selected_job_idx, 1);
+    let _ = reduce(&mut state, press(KeyCode::End));
+    assert_eq!(state.downloads.selected_job_idx, 7);
+    let _ = reduce(&mut state, press(KeyCode::PageUp));
+    assert_eq!(state.downloads.selected_job_idx, 2);
+    let _ = reduce(&mut state, press(KeyCode::Home));
+    assert_eq!(state.downloads.selected_job_idx, 0);
+
+    // Clicking the Downloads tab while search box had focus releases search and focuses Main.
+    state.active_tab = ActiveTab::Library;
+    state.library.search_focused = true;
+    state.focus = FocusPane::Sidebar;
+    state.layout_map.register_tab(
+        ActiveTab::Downloads,
+        ratatui::layout::Rect::new(40, 0, 12, 1),
+    );
+    let _ = reduce(
+        &mut state,
+        Action::Mouse(crossterm::event::MouseEvent {
+            kind: crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left),
+            column: 42,
+            row: 0,
+            modifiers: KeyModifiers::NONE,
+        }),
+    );
+    assert_eq!(state.active_tab, ActiveTab::Downloads);
+    assert_eq!(state.focus, FocusPane::Main);
+    assert!(!state.library.search_focused);
+}
+
+#[test]
+fn downloads_checkboxes_drive_batch_pause_resume_cancel_and_delete() {
+    let (mut state, _, ts) = seeded_state(true);
+    state.active_tab = ActiveTab::Downloads;
+    let j_dl = sample_job(1, DownloadStatus::Downloading, ts);
+    let j_fail = sample_job(2, DownloadStatus::Failed, ts);
+    let j_paused = sample_job(3, DownloadStatus::Paused, ts);
+    let j_done = sample_job(4, DownloadStatus::Completed, ts);
+    let (id_dl, id_fail, id_paused, id_done) = (j_dl.id, j_fail.id, j_paused.id, j_done.id);
+    state.downloads.jobs = vec![j_dl, j_fail, j_paused, j_done];
+
+    // Space toggles checkbox on focused row; 'a' selects all; 'a' again clears all.
+    let _ = reduce(&mut state, press(KeyCode::Char(' ')));
+    assert!(state.downloads.selected_job_ids.contains(&id_dl));
+    let _ = reduce(&mut state, press(KeyCode::Char('a')));
+    assert_eq!(state.downloads.selected_job_ids.len(), 4);
+    let _ = reduce(&mut state, press(KeyCode::Char('a')));
+    assert!(state.downloads.selected_job_ids.is_empty());
+
+    // Select all -> Pause hits only active, Resume hits only paused/failed/cancelled, Cancel hits only active.
+    let _ = reduce(&mut state, press(KeyCode::Char('a')));
+    let pause_eff = reduce(&mut state, press(KeyCode::Char('p')));
+    assert_eq!(pause_eff, vec![Effect::PauseDownload(id_dl)]);
+    let resume_eff = reduce(&mut state, press(KeyCode::Char('r')));
+    assert!(resume_eff.contains(&Effect::ResumeDownload(id_fail)));
+    assert!(resume_eff.contains(&Effect::ResumeDownload(id_paused)));
+    assert_eq!(resume_eff.len(), 2);
+    let cancel_eff = reduce(&mut state, press(KeyCode::Char('c')));
+    assert_eq!(
+        cancel_eff,
+        vec![Effect::CancelDownload {
+            job_id: id_dl,
+            discard: false
+        }]
+    );
+
+    // Delete/X opens batch confirm; pressing 'y' emits DeleteDownloads with all 4 checked IDs.
+    let _ = reduce(&mut state, press(KeyCode::Delete));
+    assert!(matches!(
+        state.modal,
+        Some(ModalState::ConfirmDeleteDownloads { .. })
+    ));
+    let del_eff = reduce(&mut state, press(KeyCode::Char('y')));
+    match del_eff.as_slice() {
+        [Effect::DeleteDownloads(ids)] => {
+            assert_eq!(ids.len(), 4);
+            assert!(ids.contains(&id_done));
+        }
+        other => panic!("expected DeleteDownloads(4), got {other:?}"),
+    }
+}

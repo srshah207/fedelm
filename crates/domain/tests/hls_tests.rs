@@ -183,3 +183,47 @@ fn concat_webvtt_segments_strips_repeated_headers_and_timestamp_maps() {
     assert!(merged.contains("Line 2"));
     assert!(!merged.starts_with('\u{feff}'));
 }
+
+#[test]
+fn master_playlist_falls_back_to_best_available_variant_when_target_missing() {
+    let base = MediaUrl::parse("https://media.example.test/stream/master.m3u8").unwrap();
+    let only_720 = "\
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=1510000,RESOLUTION=1280x720,CODECS=\"avc1.64001f,mp4a.40.2\"
+720/index.m3u8
+";
+    match parse_hls_playlist(only_720, &base, Some(QualityHeight::new(1080).unwrap())).unwrap() {
+        HlsPlaylist::MasterVariant { height, url, .. } => {
+            assert_eq!(height, 720);
+            assert_eq!(
+                url.as_str(),
+                "https://media.example.test/stream/720/index.m3u8"
+            );
+        }
+        other @ HlsPlaylist::Media { .. } => panic!("expected MasterVariant, got {other:?}"),
+    }
+
+    let mixed = "\
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=1024x576
+576/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=1280x720
+720/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=3840x2160
+2160/index.m3u8
+";
+    match parse_hls_playlist(mixed, &base, Some(QualityHeight::new(1080).unwrap())).unwrap() {
+        HlsPlaylist::MasterVariant { height, .. } => assert_eq!(height, 720),
+        other @ HlsPlaylist::Media { .. } => panic!("expected MasterVariant, got {other:?}"),
+    }
+
+    let only_4k = "\
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=3840x2160
+2160/index.m3u8
+";
+    match parse_hls_playlist(only_4k, &base, Some(QualityHeight::new(1080).unwrap())).unwrap() {
+        HlsPlaylist::MasterVariant { height, .. } => assert_eq!(height, 2160),
+        other @ HlsPlaylist::Media { .. } => panic!("expected MasterVariant, got {other:?}"),
+    }
+}

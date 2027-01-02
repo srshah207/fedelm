@@ -118,20 +118,46 @@ fn migrations_do_undo_roundtrip_v5_to_v0_and_back() {
     let mut conn = Connection::open_in_memory().unwrap();
     conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
 
-    // Up to latest (V5)
+    // Up to latest (V6)
     migrations.to_latest(&mut conn).unwrap();
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 5);
+    assert_eq!(version, 6);
 
     let now = Timestamp::now().to_string();
     conn.execute(
         "INSERT INTO providers (id, name, portal_url, created_at, updated_at, max_connections, max_concurrent_jobs, chunk_size_mb, device_preset, stb_type, has_serial_number) \
          VALUES (?1, 'Undo Test', 'https://portal.example.test/server/load.php', ?2, ?2, 12, 3, 8, 'mag254', 'MAG254', 1)",
-        [Uuid::new_v4().to_string(), now],
+        [Uuid::new_v4().to_string(), now.clone()],
     )
     .unwrap();
+    // Legacy untouched row (8, 2) must migrate to safe defaults (4, 1) when stepping V5 -> V6.
+    let legacy_id = Uuid::new_v4().to_string();
+    conn.execute(
+        "INSERT INTO providers (id, name, portal_url, created_at, updated_at, max_connections, max_concurrent_jobs, chunk_size_mb, device_preset, stb_type, has_serial_number) \
+         VALUES (?1, 'Legacy Default', 'https://legacy.example.test/server/load.php', ?2, ?2, 8, 2, 4, 'mag250', 'MAG250', 0)",
+        [legacy_id.clone(), now],
+    )
+    .unwrap();
+    migrations.to_version(&mut conn, 5).unwrap();
+    migrations.to_latest(&mut conn).unwrap();
+    let (legacy_conns, legacy_jobs): (i64, i64) = conn
+        .query_row(
+            "SELECT max_connections, max_concurrent_jobs FROM providers WHERE id = ?1",
+            [legacy_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((legacy_conns, legacy_jobs), (4, 1));
+    let (custom_conns, custom_jobs): (i64, i64) = conn
+        .query_row(
+            "SELECT max_connections, max_concurrent_jobs FROM providers WHERE name = 'Undo Test'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((custom_conns, custom_jobs), (12, 3));
 
     // Down to V4 (undo V5): drops app_settings, subtitle_cache, and 3 download_history cols.
     migrations.to_version(&mut conn, 4).unwrap();
@@ -196,7 +222,7 @@ fn migrations_do_undo_roundtrip_v5_to_v0_and_back() {
     let kept: i64 = conn
         .query_row("SELECT COUNT(1) FROM providers", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(kept, 1);
+    assert_eq!(kept, 2);
 
     // Down to V0 (undo V1): removes all schema tables cleanly.
     migrations.to_version(&mut conn, 0).unwrap();
@@ -205,12 +231,12 @@ fn migrations_do_undo_roundtrip_v5_to_v0_and_back() {
         .unwrap();
     assert_eq!(v0, 0);
 
-    // Re-apply latest (V1..V5): schema cleanly rebuilt.
+    // Re-apply latest (V1..V6): schema cleanly rebuilt.
     migrations.to_latest(&mut conn).unwrap();
     let reapplied: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(reapplied, 5);
+    assert_eq!(reapplied, 6);
 
     // Verify upgrading an existing V2 row populates V3 defaults smoothly.
     migrations.to_version(&mut conn, 2).unwrap();
@@ -376,6 +402,12 @@ async fn download_history_updates_filters_and_clears_completed_only() {
     assert!(remaining
         .iter()
         .all(|j| j.status != DownloadStatus::Completed));
+
+    let failed_deleted = store.delete_failed_jobs(Some(p.id)).await.unwrap();
+    assert_eq!(failed_deleted, 1);
+    let after_failed = store.list_jobs(Some(p.id), 10).await.unwrap();
+    assert_eq!(after_failed.len(), 1);
+    assert_eq!(after_failed[0].status, DownloadStatus::Downloading);
 }
 
 #[tokio::test]

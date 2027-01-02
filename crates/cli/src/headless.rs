@@ -24,7 +24,7 @@ use app_domain::provider::{
 };
 use app_domain::subtitle::{format_subtitle_summary, parse_language_list_csv};
 use app_domain::value_objects::{EpisodeSelection, MacAddress, MediaUrl, PortalUrl, QualityHeight};
-use app_domain::vod::{CatalogQuery, MediaFile, SortDirection, SortSpec, VodItem, VodKind};
+use app_domain::vod::{CatalogQuery, SortDirection, SortSpec, VodItem, VodKind};
 use app_infra::media_downloader::{build_media_clients_with_headers, ParallelMediaDownloader};
 use app_infra::paths;
 use app_infra::stalker_http::StalkerHttpAdapter;
@@ -763,9 +763,15 @@ async fn build_cli_download_requests(
         None => sub_defaults.preferred_languages.clone(),
     };
     if item.kind == VodKind::Movie {
-        let cmd = item.cmd.clone().ok_or_else(|| {
-            DomainError::InvalidProviderSetting("movie has no playable command".to_owned())
-        })?;
+        let chosen = catalog
+            .resolve_movie_file(
+                item,
+                args.language
+                    .as_deref()
+                    .or(profile.default_language.as_deref()),
+                quality,
+            )
+            .await?;
         return Ok(vec![DownloadRequest {
             provider_id: profile.id,
             vod_id: item.id.clone(),
@@ -777,15 +783,7 @@ async fn build_cli_download_requests(
                 .clone()
                 .or_else(|| profile.default_language.clone()),
             quality,
-            source_file: MediaFile {
-                id: item.id.clone(),
-                video_id: item.id.clone(),
-                series_id: String::new(),
-                name: item.name.clone(),
-                cmd,
-                protocol: "hls".to_owned(),
-                quality: Some(quality),
-            },
+            source_file: chosen,
             output_root: output_root.to_path_buf(),
             max_connections: args.connections,
             chunk_size_mb: None,
@@ -797,53 +795,59 @@ async fn build_cli_download_requests(
             year: item.year,
         }]);
     }
-    let season_no = args.season.unwrap_or(1);
     let seasons = catalog.list_seasons(item).await?;
-    let season = seasons
-        .into_iter()
-        .find(|s| s.number == season_no)
-        .ok_or_else(|| {
-            DomainError::InvalidEpisodeSelection(format!("season {season_no} not found"))
-        })?;
+    let target_seasons: Vec<_> = if args.all_seasons {
+        seasons
+    } else {
+        let season_no = args.season.unwrap_or(1);
+        vec![seasons
+            .into_iter()
+            .find(|s| s.number == season_no)
+            .ok_or_else(|| {
+                DomainError::InvalidEpisodeSelection(format!("season {season_no} not found"))
+            })?]
+    };
     let selection = args
         .episodes
         .as_deref()
         .map(EpisodeSelection::parse)
         .transpose()?;
-    let episodes = catalog.list_episodes(item, &season).await?;
     let lang = args
         .language
         .clone()
         .or_else(|| profile.default_language.clone());
     let mut requests = Vec::new();
-    for ep in episodes {
-        if selection
-            .as_ref()
-            .is_some_and(|sel| !sel.contains(ep.number))
-        {
-            continue;
+    for season in target_seasons {
+        let episodes = catalog.list_episodes(item, &season).await?;
+        for ep in episodes {
+            if selection
+                .as_ref()
+                .is_some_and(|sel| !sel.contains(ep.number))
+            {
+                continue;
+            }
+            let files = catalog.list_files(&season, &ep).await?;
+            let chosen = catalog.resolve_playable_file(&files, lang.as_deref(), quality)?;
+            requests.push(DownloadRequest {
+                provider_id: profile.id,
+                vod_id: item.id.clone(),
+                show_title: item.name.clone(),
+                season_number: Some(season.number),
+                episode_number: Some(ep.number),
+                language: lang.clone(),
+                quality,
+                source_file: chosen,
+                output_root: output_root.to_path_buf(),
+                max_connections: args.connections,
+                chunk_size_mb: None,
+                container,
+                subtitle_policy,
+                subtitle_languages: subtitle_languages.clone(),
+                imdb_id: item.imdb_id.clone(),
+                tmdb_id: item.tmdb_id,
+                year: item.year,
+            });
         }
-        let files = catalog.list_files(&season, &ep).await?;
-        let chosen = catalog.resolve_episode_file(&files, lang.as_deref(), quality)?;
-        requests.push(DownloadRequest {
-            provider_id: profile.id,
-            vod_id: item.id.clone(),
-            show_title: item.name.clone(),
-            season_number: Some(season_no),
-            episode_number: Some(ep.number),
-            language: lang.clone(),
-            quality,
-            source_file: chosen,
-            output_root: output_root.to_path_buf(),
-            max_connections: args.connections,
-            chunk_size_mb: None,
-            container,
-            subtitle_policy,
-            subtitle_languages: subtitle_languages.clone(),
-            imdb_id: item.imdb_id.clone(),
-            tmdb_id: item.tmdb_id,
-            year: item.year,
-        });
     }
     Ok(requests)
 }

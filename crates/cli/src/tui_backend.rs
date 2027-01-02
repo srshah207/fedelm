@@ -132,6 +132,14 @@ impl PortalResolverPort for ServicePortalResolver {
     ) -> Result<Arc<dyn StalkerPortalPort>, DomainError> {
         Ok(self.resolve_session(provider_id).await?.portal.clone())
     }
+
+    async fn max_concurrent_jobs(&self, provider_id: Uuid) -> Option<usize> {
+        self.providers
+            .get_provider(provider_id)
+            .await
+            .ok()
+            .map(|p| usize::from(p.max_concurrent_jobs.clamp(1, 4)))
+    }
 }
 
 struct ActivePortal(Arc<ServicePortalResolver>, ActiveIdSlot);
@@ -539,9 +547,12 @@ impl AppBackend for CoreBackend {
         &self,
         requests: Vec<DownloadRequest>,
     ) -> Result<Vec<DownloadJobRecord>, DomainError> {
-        let mut created = Vec::with_capacity(requests.len());
+        let mut created = Vec::new();
         for req in requests {
-            created.push(self.downloads.enqueue(req).await?);
+            let expanded = self.expand_download_request(req).await?;
+            for real_req in expanded {
+                created.push(self.downloads.enqueue(real_req).await?);
+            }
         }
         Ok(created)
     }
@@ -564,6 +575,14 @@ impl AppBackend for CoreBackend {
 
     async fn clear_completed_downloads(&self) -> Result<u64, DomainError> {
         self.downloads.clear_completed(None).await
+    }
+
+    async fn clear_failed_downloads(&self) -> Result<u64, DomainError> {
+        self.downloads.clear_failed(None).await
+    }
+
+    async fn delete_downloads(&self, ids: Vec<Uuid>) -> Result<u64, DomainError> {
+        self.downloads.delete_jobs(&ids).await
     }
 
     async fn load_subtitle_settings(&self) -> Result<SubtitleSettings, DomainError> {
@@ -715,7 +734,8 @@ impl AppBackend for CoreBackend {
                     profile.default_quality,
                 )
                 .await?;
-            (chosen, 1)
+            // WHY: Movies must send `series=0`; sending `1` makes Stalker portals return episode 1 of another asset.
+            (chosen, 0)
         };
         let link = session
             .portal
@@ -765,6 +785,105 @@ impl AppBackend for CoreBackend {
 }
 
 impl CoreBackend {
+    async fn expand_download_request(
+        &self,
+        mut req: DownloadRequest,
+    ) -> Result<Vec<DownloadRequest>, DomainError> {
+        let session = self.resolver.resolve_session(req.provider_id).await?;
+        let portal_catalog = CatalogService::new(session.portal.clone());
+        match req.source_file.protocol.as_str() {
+            "lazy_all_seasons" | "lazy_season" => {
+                let all_seasons = req.source_file.protocol == "lazy_all_seasons";
+                let vod = VodItem {
+                    id: req.vod_id.clone(),
+                    name: req.show_title.clone(),
+                    kind: app_domain::vod::VodKind::Series,
+                    year: req.year,
+                    rating: None,
+                    genres: vec![],
+                    director: None,
+                    actors: vec![],
+                    description: None,
+                    poster_url: None,
+                    added_at: None,
+                    cmd: None,
+                    legacy_series_episodes: vec![],
+                    imdb_id: req.imdb_id.clone(),
+                    tmdb_id: req.tmdb_id,
+                };
+                let seasons = portal_catalog.list_seasons(&vod).await?;
+                let targets: Vec<_> = if all_seasons {
+                    seasons
+                } else {
+                    let want = req.season_number.unwrap_or(1);
+                    vec![seasons
+                        .into_iter()
+                        .find(|s| s.number == want)
+                        .ok_or_else(|| {
+                            DomainError::InvalidEpisodeSelection(format!("season {want} not found"))
+                        })?]
+                };
+                let mut out = Vec::new();
+                for season in targets {
+                    let episodes = portal_catalog.list_episodes(&vod, &season).await?;
+                    for ep in episodes {
+                        let files = portal_catalog.list_files(&season, &ep).await?;
+                        let chosen = portal_catalog.resolve_playable_file(
+                            &files,
+                            req.language.as_deref(),
+                            req.quality,
+                        )?;
+                        let mut ep_req = req.clone();
+                        ep_req.season_number = Some(season.number);
+                        ep_req.episode_number = Some(ep.number);
+                        ep_req.source_file = chosen;
+                        out.push(ep_req);
+                    }
+                }
+                Ok(out)
+            }
+            "lazy" => {
+                let season_id = req.source_file.video_id.clone();
+                let ep_id = req.source_file.series_id.clone();
+                let files = session
+                    .portal
+                    .list_files(req.vod_id.clone(), season_id, ep_id)
+                    .await?;
+                req.source_file = portal_catalog.resolve_playable_file(
+                    &files,
+                    req.language.as_deref(),
+                    req.quality,
+                )?;
+                Ok(vec![req])
+            }
+            _ if req.season_number.is_none() && req.episode_number.is_none() => {
+                let vod = VodItem {
+                    id: req.vod_id.clone(),
+                    name: req.show_title.clone(),
+                    kind: app_domain::vod::VodKind::Movie,
+                    year: req.year,
+                    rating: None,
+                    genres: vec![],
+                    director: None,
+                    actors: vec![],
+                    description: None,
+                    poster_url: None,
+                    added_at: None,
+                    cmd: (!req.source_file.cmd.trim().is_empty())
+                        .then(|| req.source_file.cmd.clone()),
+                    legacy_series_episodes: vec![],
+                    imdb_id: req.imdb_id.clone(),
+                    tmdb_id: req.tmdb_id,
+                };
+                req.source_file = portal_catalog
+                    .resolve_movie_file(&vod, req.language.as_deref(), req.quality)
+                    .await?;
+                Ok(vec![req])
+            }
+            _ => Ok(vec![req]),
+        }
+    }
+
     async fn resolve_live_subtitles(
         &self,
         session: &ProviderSession,

@@ -3,42 +3,42 @@ source: crates/tui/tests/snapshots_slice6.rs
 expression: "render_at(&mut state, 140, 40)"
 ---
  ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
-╭ Browse ──────────────╮╭ Downloads ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ PROVIDERS            ││ Act 0 · Paused 1 · Q 0 · Done 1 · Fail 1          Pause (p)   Resume (r)   Cancel (c)   Discard (X)   Clear (C)  │
-│ ● Living Room        ││──────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
-│ + Add Provider       ││▸✓ Shaque S01E01  [completed]                                                                                     │
-│                      ││                                                                                                                  │
-│ LIBRARY              ││   D:/Downloads/Shaque S01E01.mp4 · 42m05s                                                                        │
-│ ▸ All VOD            ││ ⏸ Shaque S01E04  [paused]                                                                                        │
-│   Series             ││   ⏸ Paused · 53% (312 / 580 MB) · Press r to resume                                                              │
-│   Movies             ││   Partial workspace saved — press r to resume across restarts                                                    │
-│                      ││ ✗ Shaque S01E02  [failed]                                                                                        │
-│ CATEGORIES           ││                                                                                                                  │
-│  No categories loaded││   ✗ HTTP 458: all connections in use                                                                             │
-│                      ││ – Shaque S01E03  [cancelled]                                                                                     │
-│                      ││                                                                                                                  │
-│                      ││   Partial workspace retained — press r to resume                                                                 │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Browse ────────────╮╭ Downloads ─────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ PROVIDERS          ││ Act 0 · P 1 · Q 0 · ✓1 · ✗1        All(a)   Pause(p)   Resume(r)   Cancel(c)   Del(X)   Clr Done(C)   Clr Fail(F)  │
+│ ● Living Room      ││────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│ + Add Provider     ││▸[ ]  ✓  Shaque S01E01                                                    1080p  Completed                  42m 05s │
+│                    ││          Shaque S01E01.mp4                                                                                         │
+│ LIBRARY            ││  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────  │
+│ ▸ All VOD          ││ [ ]  ‖  Shaque S01E04                                                    1080p  Paused                   53% saved │
+│   Series           ││          53% (312 / 580 MB) · press r to resume                                                                    │
+│   Movies           ││  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────  │
+│                    ││ [ ]  ✗  Shaque S01E02                                                    1080p  Failed                    HTTP 458 │
+│ CATEGORIES         ││          HTTP 458: all connections in use · press r to retry                                                       │
+│  No categories load││  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────  │
+│                    ││ [ ]  –  Shaque S01E03                                                    1080p  Cancelled                 Retained │
+│                    ││          Partial files retained · press r to resume                                                                │
+│                    ││  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────  │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ⏸ 1 paused · press 2 to resume                                                                                                             
  p Pause · r Resume · c Cancel · X Discard · C Clear · ? Help

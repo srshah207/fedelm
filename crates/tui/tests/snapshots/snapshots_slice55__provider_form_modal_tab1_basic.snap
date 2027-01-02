@@ -3,42 +3,42 @@ source: crates/tui/tests/snapshots_slice55.rs
 expression: render_to_string(&mut state)
 ---
  ● ● ●  Fedelm  ● Living Room                         Library   Downloads   Providers                                        Ctrl+K Search  
-╭ Browse ──────────────╮╭ Providers ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ PROVIDERS            ││State   Name               Portal URL                                                  Conns    Last Test         │
-│ ● Living Room        ││● Act   Living Room        https://portal.example.test/server/load.php                 8c/4M    ● ok (42ms)       │
-│ + Add Provider       ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│ LIBRARY              ││                                                                                                                  │
-│ ▸ All VOD            ││                                                                                                                  │
-│   Series             ││                                                                                                                  │
-│   Movies             ││  ╭ Add Provider ──────────────────────────────────────────────────────────────────────╮                          │
-│                      ││  │  1. Basic    2. Device Identity    3. Auth & Defaults              [Ctrl+←/→ Tabs] │                          │
-│ CATEGORIES           ││  │────────────────────────────────────────────────────────────────────────────────────│                          │
-│  No categories loaded││  │ Name                  Living Room IPTV                                             │                          │
-│                      ││  │ Portal URL           https://portal.example.test/server/load.php                   │                          │
-│                      ││  │ MAC Address          00:1A:79:XX:XX:XX                                             │                          │
-│                      ││  │ Allow Insecure HTTP  [ ] Disabled                                                  │                          │
-│                      ││  │ Secret Vault         OS Keychain (recommended)                                     │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │                                                                                    │                          │
-│                      ││  │ Tab Field · Ctrl+←/→ · Ctrl+R Reveal · Ctrl+X Clear · Ctrl+T Test · Ctrl+S Save    │                          │
-│                      ││  ╰────────────────────────────────────────────────────────────────────────────────────╯                          │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││                                                                                                                  │
-│                      ││ + Add (n)   Edit (e)   Test (t)   Active (u)   Subs (S)   Delete (x)                                             │
-╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Browse ────────────╮╭ Providers ─────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ PROVIDERS          ││State   Name               Portal URL                                                    Conns    Last Test         │
+│ ● Living Room      ││● Act   Living Room        https://portal.example.test/server/load.php                   8c/4M    ● ok (42ms)       │
+│ + Add Provider     ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│ LIBRARY            ││                                                                                                                    │
+│ ▸ All VOD          ││                                                                                                                    │
+│   Series           ││                                                                                                                    │
+│   Movies           ││    ╭ Add Provider ──────────────────────────────────────────────────────────────────────╮                          │
+│                    ││    │  1. Basic    2. Device Identity    3. Auth & Defaults              [Ctrl+←/→ Tabs] │                          │
+│ CATEGORIES         ││    │────────────────────────────────────────────────────────────────────────────────────│                          │
+│  No categories load││    │ Name                  Living Room IPTV                                             │                          │
+│                    ││    │ Portal URL           https://portal.example.test/server/load.php                   │                          │
+│                    ││    │ MAC Address          00:1A:79:XX:XX:XX                                             │                          │
+│                    ││    │ Allow Insecure HTTP  [ ] Disabled                                                  │                          │
+│                    ││    │ Secret Vault         OS Keychain (recommended)                                     │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │                                                                                    │                          │
+│                    ││    │ Tab Field · Ctrl+←/→ · Ctrl+R Reveal · Ctrl+X Clear · Ctrl+T Test · Ctrl+S Save    │                          │
+│                    ││    ╰────────────────────────────────────────────────────────────────────────────────────╯                          │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││                                                                                                                    │
+│                    ││ + Add (n)   Edit (e)   Test (t)   Active (u)   Subs (S)   Delete (x)                                               │
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ○ Idle · 0 active downloads                                                                                                                
  Tab Pane · 1-3 Tabs · Alt+T Theme · Ctrl+K Palette · ? Help · q Quit

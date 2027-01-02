@@ -121,6 +121,8 @@ pub enum Effect {
         discard: bool,
     },
     ClearCompletedDownloads,
+    ClearFailedDownloads,
+    DeleteDownloads(Vec<Uuid>),
     CheckFfmpeg,
     LoadSubtitleSettings,
     SaveSubtitleSettings,

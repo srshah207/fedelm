@@ -494,6 +494,12 @@ pub struct DownloadArgs {
     pub title: String,
     #[arg(long)]
     pub season: Option<u32>,
+    #[arg(
+        long,
+        conflicts_with_all = ["season", "episodes"],
+        help = "Download every episode across all seasons"
+    )]
+    pub all_seasons: bool,
     #[arg(long)]
     pub episodes: Option<String>,
     #[arg(long)]

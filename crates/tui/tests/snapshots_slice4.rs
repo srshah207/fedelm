@@ -123,6 +123,28 @@ fn wide_140x40_apple_light() {
 }
 
 #[test]
+fn toasts_render_in_bottom_center_away_from_inspector_poster() {
+    let mut state = seeded_state(ThemeMode::Dark);
+    state.push_toast(ToastLevel::Success, "Streaming live in VLC (+HLS subs)");
+    let rendered = render_to_string(&mut state, 140, 40);
+    let lines: Vec<&str> = rendered.lines().collect();
+    let toast_row = lines
+        .iter()
+        .position(|line| line.contains("Streaming live in VLC"))
+        .expect("toast message should render completely without truncation");
+    assert!(
+        toast_row >= 28,
+        "toast must render below the Inspector poster area (got row {toast_row})"
+    );
+    assert!(
+        !lines[..12]
+            .iter()
+            .any(|line| line.contains("Streaming live")),
+        "toast must not overlap the top-right poster area"
+    );
+}
+
+#[test]
 fn spotlight_modal_fuzzy_filtered() {
     let mut state = seeded_state(ThemeMode::Dark);
     let _ = reduce(

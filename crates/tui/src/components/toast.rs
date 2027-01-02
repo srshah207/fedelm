@@ -1,6 +1,6 @@
-//! WHAT: Non-blocking top-right notification toast stack.
-//! WHY:  Reports transient feedback without hijacking focus or breaking active workflows.
-//! FLOW: `AppState::toasts` -> Semantic rounded toast cards in upper-right corner.
+//! WHAT: Non-blocking bottom-center notification toast stack.
+//! WHY:  Reports transient feedback without overlapping the Inspector poster graphics layer.
+//! FLOW: `AppState::toasts` -> Semantic rounded toast cards stacked above the footer bars.
 
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -16,11 +16,14 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &AppState) {
     }
 
     let theme = state.theme;
-    let width = 38u16.min(area.width.saturating_sub(4));
-    let mut y = area.y.saturating_add(2);
+    let width = 48u16.min(area.width.saturating_sub(4));
+    let x = area.x.saturating_add(area.width.saturating_sub(width) / 2);
+    // Keep toasts strictly below the Inspector poster so Kitty/iTerm2/Sixel layers never clip them.
+    let mut y = area.bottom().saturating_sub(5);
+    let min_y = area.y.saturating_add(2);
 
     for toast in state.toasts.iter().rev() {
-        if y.saturating_add(3) > area.bottom().saturating_sub(2) {
+        if y < min_y {
             break;
         }
         let (icon, color) = match toast.level {
@@ -29,12 +32,7 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &AppState) {
             ToastLevel::Warning => ("▲", theme.warning),
             ToastLevel::Danger => ("✗", theme.danger),
         };
-        let rect = Rect::new(
-            area.right().saturating_sub(width.saturating_add(2)),
-            y,
-            width,
-            3,
-        );
+        let rect = Rect::new(x, y, width, 3);
         frame.render_widget(Clear, rect);
         let block = Block::default()
             .borders(Borders::ALL)
@@ -61,6 +59,9 @@ pub fn render(frame: &mut Frame<'_>, area: Rect, state: &AppState) {
             Span::styled(msg, Style::new().fg(theme.text_primary)),
         ]);
         frame.render_widget(Paragraph::new(line), inner);
-        y = y.saturating_add(3);
+        if y < min_y.saturating_add(3) {
+            break;
+        }
+        y = y.saturating_sub(3);
     }
 }

@@ -25,17 +25,41 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Borders, Clear};
 use ratatui::Frame;
 
-use crate::layout::compute_shell_areas;
+use crate::layout::compute_shell_areas_with_widths;
+use crate::pane_resize::{render_handles, DividerId};
 use crate::state::{ActiveTab, AppState, FocusPane, ModalState};
 use crate::theme::Theme;
 
 /// Renders the entire terminal UI frame and refreshes `state.layout_map`.
 pub fn render(frame: &mut Frame<'_>, state: &mut AppState) {
     let area = frame.area();
+    state.last_area = area;
     state.layout_map.clear();
     let show_inspector = state.inspector_open && state.active_tab == ActiveTab::Library;
-    let areas = compute_shell_areas(area, show_inspector, state.focus);
+    let areas = compute_shell_areas_with_widths(
+        area,
+        show_inspector,
+        state.focus,
+        state.pane_resize.widths,
+    );
     state.breakpoint = areas.breakpoint;
+
+    if let (Some(sb), Some(main)) = (areas.sidebar, areas.main) {
+        state.layout_map.register_divider(
+            DividerId::SidebarMain,
+            main.x,
+            sb.y.saturating_add(1),
+            sb.bottom().saturating_sub(1),
+        );
+    }
+    if let (Some(main), Some(insp)) = (areas.main, areas.inspector) {
+        state.layout_map.register_divider(
+            DividerId::MainInspector,
+            insp.x,
+            main.y.saturating_add(1),
+            main.bottom().saturating_sub(1),
+        );
+    }
 
     frame.render_widget(Block::default().style(state.theme.base_style()), area);
 
@@ -64,6 +88,7 @@ pub fn render(frame: &mut Frame<'_>, state: &mut AppState) {
     }
     download_bar::render_activity(frame, areas.activity, state);
     activity_strip::render_hints(frame, areas.hints, state);
+    render_handles(frame, &state.layout_map, &state.pane_resize, state.theme);
 
     render_modal(frame, area, state);
     toast::render(frame, area, state);
@@ -113,6 +138,14 @@ fn render_modal(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
             "Discard Download",
             &format!("Delete partial files for '{title}'?"),
             "Discard (y)",
+        ),
+        ModalState::ConfirmDeleteDownloads { ids } => confirm_modal::render_confirm(
+            frame,
+            area,
+            state,
+            "Delete Downloads",
+            &format!("Remove {} selected download(s) from history?", ids.len()),
+            "Delete (y)",
         ),
         ModalState::Help => help_modal::render(frame, area, state),
         ModalState::QuitConfirm => {

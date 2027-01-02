@@ -9,6 +9,7 @@ pub mod download_options;
 pub mod input_adapter;
 pub mod layout;
 pub mod layout_map;
+pub mod pane_resize;
 pub mod poster_cache;
 pub mod provider_form;
 pub mod reducer;

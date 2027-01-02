@@ -106,6 +106,13 @@ pub fn build_media_clients_with_headers(
     Ok((build(false)?, build(true)?))
 }
 
+struct FetchedHlsManifest {
+    segments: Vec<MediaUrl>,
+    total_duration_secs: f64,
+    subtitles: Vec<HlsSubtitleTrack>,
+    resolved_height: Option<u32>,
+}
+
 pub struct ParallelMediaDownloader {
     media_client: Client,
     loopback_media_client: Client,
@@ -184,9 +191,10 @@ impl ParallelMediaDownloader {
         url: &MediaUrl,
         quality: QualityHeight,
         cancel: &CancellationToken,
-    ) -> Result<(Vec<MediaUrl>, f64, Vec<HlsSubtitleTrack>), DomainError> {
+    ) -> Result<FetchedHlsManifest, DomainError> {
         let mut current = url.clone();
         let mut discovered_subs = Vec::new();
+        let mut resolved_height = None;
         for _ in 0..3 {
             let resp = self
                 .client_for(&current)
@@ -208,9 +216,13 @@ impl ParallelMediaDownloader {
             match parse_hls_playlist(text, &current, Some(quality))? {
                 HlsPlaylist::MasterVariant {
                     url: next,
+                    height,
                     subtitles,
                     ..
                 } => {
+                    if height > 0 {
+                        resolved_height = Some(height);
+                    }
                     if !subtitles.is_empty() {
                         discovered_subs = subtitles;
                     }
@@ -219,7 +231,14 @@ impl ParallelMediaDownloader {
                 HlsPlaylist::Media {
                     segments,
                     total_duration_secs,
-                } => return Ok((segments, total_duration_secs, discovered_subs)),
+                } => {
+                    return Ok(FetchedHlsManifest {
+                        segments,
+                        total_duration_secs,
+                        subtitles: discovered_subs,
+                        resolved_height,
+                    });
+                }
             }
         }
         Err(DomainError::InvalidHlsManifest(
@@ -385,33 +404,45 @@ impl ParallelMediaDownloader {
         progress_tx: mpsc::Sender<DownloadProgress>,
         cancel: CancellationToken,
     ) -> Result<DownloadedMedia, DomainError> {
-        let (segments, total_duration, hls_subs) = if let Some(bytes) = initial_manifest_bytes {
+        let manifest = if let Some(bytes) = initial_manifest_bytes {
             let text = std::str::from_utf8(&bytes)
                 .map_err(|e| DomainError::InvalidHlsManifest(format!("invalid UTF-8: {e}")))?;
             match parse_hls_playlist(text, manifest_url, Some(quality))? {
                 HlsPlaylist::MasterVariant {
                     url: next,
+                    height,
                     subtitles,
                     ..
                 } => {
-                    let (segs, dur, nested_subs) =
-                        self.fetch_hls_manifest(&next, quality, &cancel).await?;
-                    let subs = if nested_subs.is_empty() {
-                        subtitles
-                    } else {
-                        nested_subs
-                    };
-                    (segs, dur, subs)
+                    let mut nested = self.fetch_hls_manifest(&next, quality, &cancel).await?;
+                    if nested.subtitles.is_empty() {
+                        nested.subtitles = subtitles;
+                    }
+                    if nested.resolved_height.is_none() && height > 0 {
+                        nested.resolved_height = Some(height);
+                    }
+                    nested
                 }
                 HlsPlaylist::Media {
                     segments,
                     total_duration_secs,
-                } => (segments, total_duration_secs, Vec::new()),
+                } => FetchedHlsManifest {
+                    segments,
+                    total_duration_secs,
+                    subtitles: Vec::new(),
+                    resolved_height: None,
+                },
             }
         } else {
             self.fetch_hls_manifest(manifest_url, quality, &cancel)
                 .await?
         };
+        let FetchedHlsManifest {
+            segments,
+            total_duration_secs: total_duration,
+            subtitles: hls_subs,
+            resolved_height,
+        } = manifest;
 
         let total_segs = segments.len();
         let tmp_dir = raw_dest
@@ -562,6 +593,7 @@ impl ParallelMediaDownloader {
             expected_duration_secs: Some(total_duration),
             bytes_written: total_written,
             subtitle_tracks,
+            resolved_height,
         })
     }
 
@@ -851,6 +883,7 @@ impl ParallelMediaDownloader {
             expected_duration_secs: None,
             bytes_written: total_size,
             subtitle_tracks: Vec::new(),
+            resolved_height: None,
         })
     }
 
@@ -961,6 +994,7 @@ impl ParallelMediaDownloader {
             expected_duration_secs: None,
             bytes_written: written,
             subtitle_tracks: Vec::new(),
+            resolved_height: None,
         })
     }
 }
@@ -1199,8 +1233,8 @@ impl MediaDownloaderPort for ParallelMediaDownloader {
         if !is_hls_prefix(&prefix) {
             return Ok(None);
         }
-        let (_segs, duration, _subs) = self.fetch_hls_manifest(url, quality, &cancel).await?;
-        Ok(Some(duration))
+        let manifest = self.fetch_hls_manifest(url, quality, &cancel).await?;
+        Ok(Some(manifest.total_duration_secs))
     }
 
     #[allow(clippy::too_many_lines)]

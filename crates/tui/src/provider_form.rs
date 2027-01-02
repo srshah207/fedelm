@@ -79,6 +79,7 @@ impl ProviderFormTab {
                 ProviderFormField::Language,
                 ProviderFormField::Quality,
                 ProviderFormField::MaxConnections,
+                ProviderFormField::MaxConcurrentJobs,
                 ProviderFormField::ChunkSizeMb,
                 ProviderFormField::OutputDir,
             ],
@@ -120,6 +121,7 @@ pub enum ProviderFormField {
     Language,
     Quality,
     MaxConnections,
+    MaxConcurrentJobs,
     ChunkSizeMb,
     OutputDir,
 }
@@ -171,6 +173,7 @@ pub struct ProviderFormState {
     pub language_input: TextArea<'static>,
     pub quality: u32,
     pub max_connections: u8,
+    pub max_concurrent_jobs: u8,
     pub chunk_size_mb: u8,
     pub output_dir_input: TextArea<'static>,
     pub device_scroll: u16,
@@ -239,6 +242,7 @@ impl ProviderFormState {
             language_input: single_line("English"),
             quality: 1080,
             max_connections: DEFAULT_MAX_CONNECTIONS,
+            max_concurrent_jobs: DEFAULT_MAX_CONCURRENT_JOBS,
             chunk_size_mb: DEFAULT_CHUNK_SIZE_MB,
             output_dir_input: single_line("Default Downloads directory"),
             device_scroll: 0,
@@ -286,6 +290,7 @@ impl ProviderFormState {
         );
         form.quality = profile.default_quality.get();
         form.max_connections = profile.max_connections;
+        form.max_concurrent_jobs = profile.max_concurrent_jobs;
         form.chunk_size_mb = profile.chunk_size_mb;
         if let Some(dir) = &profile.default_output_dir {
             form.output_dir_input.insert_str(dir.to_string_lossy());
@@ -435,7 +440,7 @@ impl ProviderFormState {
         }
         if let Err(err) = validate_provider_concurrency(
             self.max_connections,
-            DEFAULT_MAX_CONCURRENT_JOBS,
+            self.max_concurrent_jobs,
             self.chunk_size_mb,
         ) {
             errors.push(err.to_string());
@@ -491,7 +496,7 @@ impl ProviderFormState {
             default_quality,
             default_output_dir: opt_text(&self.output_dir_input).map(PathBuf::from),
             max_connections: self.max_connections,
-            max_concurrent_jobs: DEFAULT_MAX_CONCURRENT_JOBS,
+            max_concurrent_jobs: self.max_concurrent_jobs,
             chunk_size_mb: self.chunk_size_mb,
             device_profile,
             device_secrets,
@@ -517,7 +522,7 @@ impl ProviderFormState {
             default_quality: Some(default_quality),
             default_output_dir: Some(opt_text(&self.output_dir_input).map(PathBuf::from)),
             max_connections: Some(self.max_connections),
-            max_concurrent_jobs: Some(DEFAULT_MAX_CONCURRENT_JOBS),
+            max_concurrent_jobs: Some(self.max_concurrent_jobs),
             chunk_size_mb: Some(self.chunk_size_mb),
             device_profile: Some(device_profile),
             identity_summary: None,
@@ -564,6 +569,7 @@ impl ProviderFormState {
             | ProviderFormField::Hd
             | ProviderFormField::Quality
             | ProviderFormField::MaxConnections
+            | ProviderFormField::MaxConcurrentJobs
             | ProviderFormField::ChunkSizeMb => None,
         }
     }

@@ -100,18 +100,41 @@ fn select_master_variant(
     }
 
     let target = preferred_height.map(QualityHeight::get);
-    let chosen = master
+    let candidates: Vec<_> = master
         .variants
         .iter()
         .filter(|v| v.audio.is_none())
-        .filter(|v| match target {
-            Some(want) => v
-                .resolution
-                .is_some_and(|r| u32::try_from(r.height).ok() == Some(want)),
-            None => true,
-        })
-        .max_by_key(|v| v.bandwidth)
-        .ok_or_else(|| DomainError::InvalidHlsManifest("no matching stream variant".to_owned()))?;
+        .collect();
+    // Prefer exact target height, then best height <= target, then highest-bandwidth available.
+    let chosen = match target {
+        Some(want) => candidates
+            .iter()
+            .copied()
+            .filter(|v| {
+                v.resolution
+                    .is_some_and(|r| u32::try_from(r.height).ok() == Some(want))
+            })
+            .max_by_key(|v| v.bandwidth)
+            .or_else(|| {
+                candidates
+                    .iter()
+                    .copied()
+                    .filter(|v| {
+                        v.resolution
+                            .is_some_and(|r| u32::try_from(r.height).is_ok_and(|h| h <= want))
+                    })
+                    .max_by_key(|v| {
+                        let h = v
+                            .resolution
+                            .and_then(|r| u32::try_from(r.height).ok())
+                            .unwrap_or(0);
+                        (h, v.bandwidth)
+                    })
+            })
+            .or_else(|| candidates.iter().copied().max_by_key(|v| v.bandwidth)),
+        None => candidates.into_iter().max_by_key(|v| v.bandwidth),
+    }
+    .ok_or_else(|| DomainError::InvalidHlsManifest("no matching stream variant".to_owned()))?;
 
     let url = base_url.join(&chosen.uri)?;
     let height = chosen

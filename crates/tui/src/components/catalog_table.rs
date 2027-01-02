@@ -197,11 +197,13 @@ fn render_table(frame: &mut Frame<'_>, area: Rect, state: &mut AppState, focused
     frame.render_stateful_widget(table, area, &mut table_state);
 
     let visible_rows = usize::from(area.height.saturating_sub(1));
-    for i in 0..state.library.items.len().min(visible_rows) {
+    let offset = table_state.offset();
+    let remaining = state.library.items.len().saturating_sub(offset);
+    for i in 0..remaining.min(visible_rows) {
         let row_y = area.y.saturating_add(1 + u16::try_from(i).unwrap_or(0));
         state.layout_map.register_click(
             Rect::new(area.x, row_y, area.width, 1),
-            HitTarget::CatalogRow(i),
+            HitTarget::CatalogRow(offset + i),
         );
     }
 }

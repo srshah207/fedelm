@@ -175,6 +175,15 @@ DROP TABLE IF EXISTS subtitle_cache;
 DROP TABLE IF EXISTS app_settings;
 ";
 
+// Move untouched legacy defaults (8 conns, 2 jobs) to safe single-stream defaults (4 conns, 1 job).
+const V6_UP: &str = "
+UPDATE providers
+SET max_connections = 4, max_concurrent_jobs = 1
+WHERE max_connections = 8 AND max_concurrent_jobs = 2;
+";
+
+const V6_DOWN: &str = "SELECT 1;";
+
 const SUBTITLE_SETTINGS_KEY: &str = "subtitle_settings";
 
 const PROVIDER_COLS: &str = "\
@@ -209,6 +218,7 @@ impl SqliteProviderStore {
             M::up(V3_UP).down(V3_DOWN),
             M::up(V4_UP).down(V4_DOWN),
             M::up(V5_UP).down(V5_DOWN),
+            M::up(V6_UP).down(V6_DOWN),
         ])
     }
 
@@ -809,6 +819,42 @@ impl DownloadHistoryStorePort for SqliteProviderStore {
             }
             .map_err(map_sqlite_err)?;
             Ok(deleted as u64)
+        })
+        .await
+    }
+
+    async fn delete_failed_jobs(&self, provider_id: Option<Uuid>) -> Result<u64, DomainError> {
+        self.with_conn(move |conn| {
+            let deleted = if let Some(pid) = provider_id {
+                conn.execute(
+                    "DELETE FROM download_history WHERE status = 'failed' AND provider_id = ?1",
+                    [pid.to_string()],
+                )
+            } else {
+                conn.execute("DELETE FROM download_history WHERE status = 'failed'", [])
+            }
+            .map_err(map_sqlite_err)?;
+            Ok(deleted as u64)
+        })
+        .await
+    }
+
+    async fn delete_jobs(&self, ids: &[Uuid]) -> Result<u64, DomainError> {
+        let owned: Vec<String> = ids.iter().map(Uuid::to_string).collect();
+        if owned.is_empty() {
+            return Ok(0);
+        }
+        self.with_conn(move |conn| {
+            let tx = conn.transaction().map_err(map_sqlite_err)?;
+            let mut total = 0_u64;
+            for id in owned {
+                let n = tx
+                    .execute("DELETE FROM download_history WHERE id = ?1", [id])
+                    .map_err(map_sqlite_err)?;
+                total = total.saturating_add(n as u64);
+            }
+            tx.commit().map_err(map_sqlite_err)?;
+            Ok(total)
         })
         .await
     }

@@ -262,6 +262,7 @@ const fn field_label(field: ProviderFormField) -> &'static str {
         ProviderFormField::Language => " Default Language",
         ProviderFormField::Quality => " Default Quality",
         ProviderFormField::MaxConnections => " Max Connections",
+        ProviderFormField::MaxConcurrentJobs => " Max Concurrent Jobs",
         ProviderFormField::ChunkSizeMb => " Chunk Size (MiB)",
         ProviderFormField::OutputDir => " Output Directory",
     }
@@ -427,6 +428,9 @@ fn non_text_value(form: &ProviderFormState, field: ProviderFormField) -> String 
         }
         ProviderFormField::Quality => format!("{}p (←/→)", form.quality),
         ProviderFormField::MaxConnections => format!("{} (1..=16, ←/→)", form.max_connections),
+        ProviderFormField::MaxConcurrentJobs => {
+            format!("{} (1..=4, ←/→; 1 safest)", form.max_concurrent_jobs)
+        }
         ProviderFormField::ChunkSizeMb => format!("{} MiB (1..=16, ←/→)", form.chunk_size_mb),
         _ => String::new(),
     }

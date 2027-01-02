@@ -1021,3 +1021,44 @@ video.m3u8
     assert!(body.contains("Second line"));
     assert_eq!(body.matches("WEBVTT").count(), 1);
 }
+
+#[tokio::test]
+async fn hls_master_records_resolved_variant_height_on_fallback() {
+    let server = MockServer::start().await;
+    let master = "\
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=1510000,RESOLUTION=1280x720,CODECS=\"avc1.64001f,mp4a.40.2\"
+720.m3u8
+";
+    let media = "#EXTM3U\n#EXTINF:1.0,\nseg0.ts\n#EXT-X-ENDLIST\n";
+    Mock::given(path("/master_720.m3u8"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(master))
+        .mount(&server)
+        .await;
+    Mock::given(path("/720.m3u8"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(media))
+        .mount(&server)
+        .await;
+    Mock::given(path("/seg0.ts"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(ts_segment(1)))
+        .mount(&server)
+        .await;
+
+    let tmp = TempDir::new().unwrap();
+    let dest = tmp.path().join("source.part");
+    let url = MediaUrl::parse(&format!("{}/master_720.m3u8", server.uri())).unwrap();
+    let (tx, _rx) = mpsc::channel(16);
+    let done = downloader()
+        .download_to_raw(
+            &url,
+            &dest,
+            QualityHeight::new(1080).unwrap(),
+            ParallelDownloadConfig::default(),
+            Uuid::new_v4(),
+            tx,
+            CancellationToken::new(),
+        )
+        .await
+        .expect("should fall back to 720p variant");
+    assert_eq!(done.resolved_height, Some(720));
+}

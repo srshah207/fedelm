@@ -71,6 +71,13 @@ pub trait AppBackend: Send + Sync {
     async fn pause_all_downloads(&self) -> usize;
     async fn resume_download(&self, job_id: Uuid) -> Result<DownloadJobRecord, DomainError>;
     async fn clear_completed_downloads(&self) -> Result<u64, DomainError>;
+    async fn clear_failed_downloads(&self) -> Result<u64, DomainError> {
+        Ok(0)
+    }
+    async fn delete_downloads(&self, ids: Vec<Uuid>) -> Result<u64, DomainError> {
+        let _ = ids;
+        Ok(0)
+    }
     async fn load_subtitle_settings(&self) -> Result<SubtitleSettings, DomainError> {
         Ok(SubtitleSettings::default())
     }

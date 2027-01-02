@@ -94,6 +94,16 @@ fn clap_accepts_subcommands_and_device_identity_flags() {
         "--yes"
     ])
     .is_ok());
+    assert!(Cli::try_parse_from(["fedelm", "download", "Show", "--all-seasons"]).is_ok());
+    assert!(Cli::try_parse_from([
+        "fedelm",
+        "download",
+        "Show",
+        "--all-seasons",
+        "--season",
+        "1"
+    ])
+    .is_err());
 }
 
 #[test]

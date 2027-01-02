@@ -125,7 +125,7 @@ fn handle_catalog_key(state: &mut AppState, key: KeyEvent) -> Vec<Effect> {
     }
 }
 
-fn move_selection(state: &mut AppState, delta: isize) -> Vec<Effect> {
+pub fn move_selection(state: &mut AppState, delta: isize) -> Vec<Effect> {
     if state.library.items.is_empty() {
         return Vec::new();
     }

@@ -360,6 +360,8 @@ fn spawn_simple_effect(
             | Effect::ResumeDownload(_)
             | Effect::CancelDownload { .. }
             | Effect::ClearCompletedDownloads
+            | Effect::ClearFailedDownloads
+            | Effect::DeleteDownloads(_)
             | Effect::CheckFfmpeg
             | Effect::CheckForUpdates => run_download_effect(backend, tx, effect).await,
             _ => {}
@@ -478,6 +480,22 @@ async fn run_download_effect(
             }
         }
         Effect::ClearCompletedDownloads => match backend.clear_completed_downloads().await {
+            Ok(_) => {
+                let _ = tx.send(Action::DownloadsLoaded(backend.list_downloads().await));
+            }
+            Err(err) => {
+                let _ = tx.send(Action::DownloadActionFailed(err.to_string()));
+            }
+        },
+        Effect::ClearFailedDownloads => match backend.clear_failed_downloads().await {
+            Ok(_) => {
+                let _ = tx.send(Action::DownloadsLoaded(backend.list_downloads().await));
+            }
+            Err(err) => {
+                let _ = tx.send(Action::DownloadActionFailed(err.to_string()));
+            }
+        },
+        Effect::DeleteDownloads(ids) => match backend.delete_downloads(ids).await {
             Ok(_) => {
                 let _ = tx.send(Action::DownloadsLoaded(backend.list_downloads().await));
             }

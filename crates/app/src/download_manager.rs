@@ -24,10 +24,12 @@ use app_domain::subtitle::{
     format_subtitle_summary, OutputContainer, SubtitleLanguage, SubtitlePolicy,
 };
 use async_trait::async_trait;
+use backon::{ExponentialBuilder, Retryable};
 use jiff::Timestamp;
 use sha1::{Digest, Sha1};
-use tokio::sync::{broadcast, mpsc, watch, Mutex, Semaphore};
+use tokio::sync::{broadcast, mpsc, watch, Mutex, Notify, Semaphore};
 use tokio_util::sync::CancellationToken;
+use tracing::{error, warn};
 use uuid::Uuid;
 
 use crate::subtitle_service::{SubtitleService, SubtitleVideoMeta};
@@ -99,13 +101,83 @@ impl ActiveHandle {
     }
 }
 
+struct GateState {
+    configured_limit: usize,
+    active_limit: usize,
+    in_flight: usize,
+}
+
+struct ProviderGate {
+    // std::sync::Mutex keeps ProviderPermit::drop synchronous and race-free without async tasks.
+    state: std::sync::Mutex<GateState>,
+    notify: Notify,
+}
+
+impl ProviderGate {
+    fn new(limit: usize) -> Self {
+        Self {
+            state: std::sync::Mutex::new(GateState {
+                configured_limit: limit,
+                active_limit: limit,
+                in_flight: 0,
+            }),
+            notify: Notify::new(),
+        }
+    }
+
+    fn sync_configured_limit(&self, configured: usize) {
+        if let Ok(mut g) = self.state.lock() {
+            if g.configured_limit != configured {
+                g.configured_limit = configured;
+                g.active_limit = configured;
+                self.notify.notify_waiters();
+            }
+        }
+    }
+
+    fn step_down_to_one(&self) {
+        if let Ok(mut g) = self.state.lock() {
+            g.active_limit = 1;
+            self.notify.notify_waiters();
+        }
+    }
+
+    fn try_acquire(&self) -> Option<usize> {
+        let mut g = self.state.lock().ok()?;
+        if g.in_flight < g.active_limit {
+            g.in_flight += 1;
+            Some(g.active_limit)
+        } else {
+            None
+        }
+    }
+}
+
+struct ProviderPermit {
+    gate: Arc<ProviderGate>,
+}
+
+impl Drop for ProviderPermit {
+    fn drop(&mut self) {
+        if let Ok(mut g) = self.gate.state.lock() {
+            g.in_flight = g.in_flight.saturating_sub(1);
+        }
+        self.gate.notify.notify_waiters();
+    }
+}
+
+type ProviderGateMap = Arc<Mutex<HashMap<Uuid, Arc<ProviderGate>>>>;
+
 #[derive(Clone)]
 struct JobDeps {
     portal_resolver: Arc<dyn PortalResolverPort>,
     downloader: Arc<dyn MediaDownloaderPort>,
     muxer: Arc<dyn MuxerPort>,
     history: Arc<dyn DownloadHistoryStorePort>,
-    semaphore: Arc<Semaphore>,
+    default_max_concurrent_jobs: usize,
+    provider_gates: ProviderGateMap,
+    // Separate local gate prevents ffmpeg/ffprobe bursts from blocking portal downloads.
+    post_process_semaphore: Arc<Semaphore>,
     active_jobs: Arc<Mutex<HashMap<Uuid, ActiveHandle>>>,
     events_tx: broadcast::Sender<DownloadEvent>,
     parallel_config: ParallelDownloadConfig,
@@ -132,7 +204,9 @@ impl DownloadManager {
                 downloader,
                 muxer,
                 history,
-                semaphore: Arc::new(Semaphore::new(max_concurrent_jobs.max(1))),
+                default_max_concurrent_jobs: max_concurrent_jobs.clamp(1, 4),
+                provider_gates: Arc::new(Mutex::new(HashMap::new())),
+                post_process_semaphore: Arc::new(Semaphore::new(2)),
                 active_jobs: Arc::new(Mutex::new(HashMap::new())),
                 events_tx,
                 parallel_config: ParallelDownloadConfig::default(),
@@ -249,6 +323,26 @@ impl DownloadManager {
 
     pub async fn clear_completed(&self, provider_id: Option<Uuid>) -> Result<u64, DomainError> {
         self.deps.history.delete_completed_jobs(provider_id).await
+    }
+
+    pub async fn clear_failed(&self, provider_id: Option<Uuid>) -> Result<u64, DomainError> {
+        self.deps.history.delete_failed_jobs(provider_id).await
+    }
+
+    /// Cancels active selected jobs, cleans partial folders, and deletes their history rows.
+    pub async fn delete_jobs(&self, ids: &[Uuid]) -> Result<u64, DomainError> {
+        for &id in ids {
+            if let Some(handle) = self.deps.active_jobs.lock().await.get(&id).cloned() {
+                handle.request(CancelMode::Discard);
+            }
+            if let Ok(Some(job)) = self.deps.history.get_job(id).await {
+                if !matches!(job.status, DownloadStatus::Completed) {
+                    let _ =
+                        tokio::fs::remove_dir_all(partial_dir_for_target(&job.output_path)).await;
+                }
+            }
+        }
+        self.deps.history.delete_jobs(ids).await
     }
 
     pub async fn enqueue(
@@ -642,6 +736,7 @@ async fn finalize_job(
         }
         Err(err) => {
             let msg = err.to_string();
+            error!(job_id = %job.id, title = %job.title, error = %msg, "download job failed");
             job.status = DownloadStatus::Failed;
             job.error_message = Some(msg.clone());
             job.updated_at = Timestamp::now();
@@ -708,6 +803,108 @@ async fn set_stage(deps: &JobDeps, job: &mut DownloadJobRecord, status: Download
     });
 }
 
+fn is_http_403(err: &DomainError) -> bool {
+    matches!(err, DomainError::Network(msg) if msg.contains("HTTP 403"))
+}
+
+async fn acquire_provider_permit(
+    deps: &JobDeps,
+    provider_id: Uuid,
+    cancel: &CancellationToken,
+    keep_runtime_cap: bool,
+) -> Result<(Arc<ProviderGate>, ProviderPermit, usize), DomainError> {
+    let configured = deps
+        .portal_resolver
+        .max_concurrent_jobs(provider_id)
+        .await
+        .unwrap_or(deps.default_max_concurrent_jobs)
+        .clamp(1, 4);
+    let gate = {
+        let mut map = deps.provider_gates.lock().await;
+        Arc::clone(
+            map.entry(provider_id)
+                .or_insert_with(|| Arc::new(ProviderGate::new(configured))),
+        )
+    };
+    if !keep_runtime_cap {
+        gate.sync_configured_limit(configured);
+    }
+    loop {
+        let notified = gate.notify.notified();
+        if let Some(active_limit) = gate.try_acquire() {
+            let permit = ProviderPermit {
+                gate: Arc::clone(&gate),
+            };
+            drop(notified);
+            return Ok((gate, permit, active_limit));
+        }
+        tokio::select! {
+            () = cancel.cancelled() => return Err(DomainError::Cancelled),
+            () = notified => {}
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn mint_and_download_once(
+    deps: &JobDeps,
+    job: &DownloadJobRecord,
+    portal: &Arc<dyn StalkerPortalPort>,
+    request: &DownloadRequest,
+    raw_path: &Path,
+    cfg: ParallelDownloadConfig,
+    ep_num: u32,
+    cancel: &CancellationToken,
+) -> Result<
+    (
+        app_domain::subtitle::ResolvedMediaLink,
+        app_domain::download::DownloadedMedia,
+    ),
+    DomainError,
+> {
+    let resolved_link = portal
+        .create_link_with_subtitles(request.source_file.clone(), ep_num)
+        .await?;
+    let media_url = resolved_link.url.clone();
+    let (prog_tx, mut prog_rx) = mpsc::channel::<DownloadProgress>(64);
+    let tx_out = deps.events_tx.clone();
+    let history = Arc::clone(&deps.history);
+    let jid = job.id;
+    let fwd = tokio::spawn(async move {
+        let mut last_cp = Instant::now();
+        while let Some(progress) = prog_rx.recv().await {
+            if last_cp.elapsed() >= CHECKPOINT_THROTTLE {
+                last_cp = Instant::now();
+                let _ = history
+                    .update_progress_checkpoint(
+                        jid,
+                        progress.bytes_downloaded,
+                        progress.total_bytes,
+                        progress.chunks_total.is_some() || progress.segments_total.is_some(),
+                        Timestamp::now(),
+                    )
+                    .await;
+            }
+            let _ = tx_out.send(DownloadEvent::Progress(progress));
+        }
+    });
+
+    let downloaded = deps
+        .downloader
+        .download_to_raw(
+            &media_url,
+            raw_path,
+            request.quality,
+            cfg,
+            job.id,
+            prog_tx,
+            cancel.clone(),
+        )
+        .await;
+    let _ = fwd.await;
+    Ok((resolved_link, downloaded?))
+}
+
 #[allow(clippy::too_many_lines)]
 async fn execute_job(
     deps: &JobDeps,
@@ -716,19 +913,18 @@ async fn execute_job(
     target_path: &Path,
     cancel: &CancellationToken,
 ) -> Result<(f64, bool), DomainError> {
-    let _permit = tokio::select! {
-        () = cancel.cancelled() => return Err(DomainError::Cancelled),
-        p = deps.semaphore.acquire() => p.map_err(|_| DomainError::Cancelled)?,
-    };
+    let (gate, permit, effective_max_jobs) =
+        acquire_provider_permit(deps, job.provider_id, cancel, false).await?;
 
     let portal = deps.portal_resolver.resolve_portal(job.provider_id).await?;
-    let ep_num = request.episode_number.unwrap_or(1);
-    let resolved_link = portal
-        .create_link_with_subtitles(request.source_file.clone(), ep_num)
-        .await?;
-    let media_url = resolved_link.url;
+    // WHY: Movies must send `series=0`; sending `1` makes Stalker portals return episode 1 of another asset.
+    let ep_num = request.episode_number.unwrap_or(0);
 
     if target_path.exists() {
+        let resolved_link = portal
+            .create_link_with_subtitles(request.source_file.clone(), ep_num)
+            .await?;
+        let media_url = resolved_link.url;
         set_stage(deps, job, DownloadStatus::Verifying).await;
         let expected_dur = deps
             .downloader
@@ -774,43 +970,64 @@ async fn execute_job(
     };
 
     set_stage(deps, job, DownloadStatus::Downloading).await;
-    let (prog_tx, mut prog_rx) = mpsc::channel::<DownloadProgress>(64);
-    let tx_out = deps.events_tx.clone();
-    let history = Arc::clone(&deps.history);
-    let jid = job.id;
-    let fwd = tokio::spawn(async move {
-        let mut last_cp = Instant::now();
-        while let Some(progress) = prog_rx.recv().await {
-            if last_cp.elapsed() >= CHECKPOINT_THROTTLE {
-                last_cp = Instant::now();
-                let _ = history
-                    .update_progress_checkpoint(
-                        jid,
-                        progress.bytes_downloaded,
-                        progress.total_bytes,
-                        progress.chunks_total.is_some() || progress.segments_total.is_some(),
-                        Timestamp::now(),
-                    )
-                    .await;
+    // Release the IPTV portal slot before local subtitle/mux/verify so the next episode downloads now.
+    let (resolved_link, downloaded, active_permit) = if effective_max_jobs == 1 {
+        let backoff = ExponentialBuilder::default()
+            .with_min_delay(Duration::from_millis(250))
+            .with_max_delay(Duration::from_secs(2))
+            .with_max_times(1);
+        let (link, dl) = (|| {
+            mint_and_download_once(deps, job, &portal, request, &raw_path, cfg, ep_num, cancel)
+        })
+        .retry(backoff)
+        .sleep(tokio::time::sleep)
+        .when(is_http_403)
+        .notify(|err, dur| {
+            warn!(
+                job_id = %job.id,
+                title = %job.title,
+                retry_in_ms = dur.as_millis(),
+                error = %err,
+                "single-stream HTTP 403; retrying with fresh create_link"
+            );
+        })
+        .await?;
+        (link, dl, permit)
+    } else {
+        match mint_and_download_once(deps, job, &portal, request, &raw_path, cfg, ep_num, cancel)
+            .await
+        {
+            Ok((link, dl)) => (link, dl, permit),
+            Err(err) if is_http_403(&err) => {
+                gate.step_down_to_one();
+                warn!(
+                    job_id = %job.id,
+                    title = %job.title,
+                    previous_limit = effective_max_jobs,
+                    "HTTP 403 detected; auto-stepping provider to 1 active stream and retrying"
+                );
+                drop(permit);
+                let (_gate1, serial_permit, _) =
+                    acquire_provider_permit(deps, job.provider_id, cancel, true).await?;
+                tokio::select! {
+                    () = cancel.cancelled() => return Err(DomainError::Cancelled),
+                    () = tokio::time::sleep(Duration::from_millis(250)) => {}
+                }
+                let (link, dl) = mint_and_download_once(
+                    deps, job, &portal, request, &raw_path, cfg, ep_num, cancel,
+                )
+                .await?;
+                (link, dl, serial_permit)
             }
-            let _ = tx_out.send(DownloadEvent::Progress(progress));
+            Err(err) => return Err(err),
         }
-    });
+    };
 
-    let downloaded = deps
-        .downloader
-        .download_to_raw(
-            &media_url,
-            &raw_path,
-            request.quality,
-            cfg,
-            job.id,
-            prog_tx,
-            cancel.clone(),
-        )
-        .await;
-    let _ = fwd.await;
-    let downloaded = downloaded?;
+    drop(active_permit);
+    let _post_permit = tokio::select! {
+        () = cancel.cancelled() => return Err(DomainError::Cancelled),
+        p = deps.post_process_semaphore.acquire() => p.map_err(|_| DomainError::Cancelled)?,
+    };
 
     let mut embedded_subs = Vec::new();
     let mut external_subs = if request.subtitle_policy == SubtitlePolicy::Off {
@@ -879,11 +1096,16 @@ async fn execute_job(
     sub_warnings.extend(mux_warnings);
 
     set_stage(deps, job, DownloadStatus::Verifying).await;
+    // Use the HLS variant height actually delivered when the portal lacked the requested tier.
+    let verify_height = downloaded
+        .resolved_height
+        .and_then(|h| app_domain::value_objects::QualityHeight::new(h).ok())
+        .unwrap_or(request.quality);
     let info = deps
         .muxer
         .verify_output(
             &tmp_out,
-            request.quality,
+            verify_height,
             downloaded.expected_duration_secs,
             request.container,
         )

@@ -16,8 +16,30 @@ use uuid::Uuid;
 
 use crate::state::{opt_text, single_line, text_val, QUALITY_PRESETS};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DownloadScope {
+    #[default]
+    WholeSeason,
+    AllSeasons,
+    Episodes,
+}
+
+impl DownloadScope {
+    pub const ALL: [Self; 3] = [Self::WholeSeason, Self::AllSeasons, Self::Episodes];
+
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::WholeSeason => "Whole Season",
+            Self::AllSeasons => "All Seasons",
+            Self::Episodes => "Episodes",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DownloadOptionField {
+    Scope,
     Language,
     Quality,
     EpisodeRange,
@@ -39,9 +61,21 @@ const MOVIE_FIELDS: &[DownloadOptionField] = &[
 ];
 
 const SERIES_FIELDS: &[DownloadOptionField] = &[
+    DownloadOptionField::Scope,
     DownloadOptionField::Language,
     DownloadOptionField::Quality,
     DownloadOptionField::EpisodeRange,
+    DownloadOptionField::MaxConnections,
+    DownloadOptionField::Container,
+    DownloadOptionField::SubtitlePolicy,
+    DownloadOptionField::SubtitleLanguages,
+    DownloadOptionField::OutputDir,
+];
+
+const SERIES_NO_RANGE_FIELDS: &[DownloadOptionField] = &[
+    DownloadOptionField::Scope,
+    DownloadOptionField::Language,
+    DownloadOptionField::Quality,
     DownloadOptionField::MaxConnections,
     DownloadOptionField::Container,
     DownloadOptionField::SubtitlePolicy,
@@ -54,6 +88,7 @@ pub struct CandidateEpisode {
     pub season_number: u32,
     pub episode_number: u32,
     pub file: Option<MediaFile>,
+    pub lazy_ids: Option<(String, String)>,
 }
 
 #[derive(Debug, Clone)]
@@ -61,6 +96,7 @@ pub struct DownloadOptionsState {
     pub provider_id: Uuid,
     pub vod: VodItem,
     pub season_number: Option<u32>,
+    pub scope: DownloadScope,
     pub candidates: Vec<CandidateEpisode>,
     pub language_input: TextArea<'static>,
     pub quality: u32,
@@ -91,6 +127,7 @@ impl DownloadOptionsState {
             provider_id: provider.id,
             vod,
             season_number: None,
+            scope: DownloadScope::Episodes,
             candidates: Vec::new(),
             language_input,
             quality: provider.default_quality.get(),
@@ -129,25 +166,46 @@ impl DownloadOptionsState {
         season_number: u32,
         episodes: Vec<(u32, u32, Option<MediaFile>)>,
     ) -> Self {
-        let mut state = Self::for_movie(provider, vod);
-        state.season_number = Some(season_number);
-        let range_hint = compress_episode_numbers(
-            episodes
-                .iter()
-                .map(|(_, ep_num, _)| *ep_num)
-                .collect::<Vec<_>>(),
-        );
-        if !range_hint.is_empty() {
-            state.episode_range_input.insert_str(&range_hint);
-        }
-        state.candidates = episodes
+        let candidates = episodes
             .into_iter()
             .map(|(s, e, file)| CandidateEpisode {
                 season_number: s,
                 episode_number: e,
                 file,
+                lazy_ids: None,
             })
             .collect();
+        Self::for_series_candidates(
+            provider,
+            vod,
+            season_number,
+            DownloadScope::WholeSeason,
+            candidates,
+        )
+    }
+
+    #[must_use]
+    pub fn for_series_candidates(
+        provider: &ProviderProfile,
+        vod: VodItem,
+        season_number: u32,
+        scope: DownloadScope,
+        candidates: Vec<CandidateEpisode>,
+    ) -> Self {
+        let mut state = Self::for_movie(provider, vod);
+        state.season_number = Some(season_number);
+        state.scope = scope;
+        state.focused_field = DownloadOptionField::Scope;
+        let range_hint = compress_episode_numbers(
+            candidates
+                .iter()
+                .map(|c| c.episode_number)
+                .collect::<Vec<_>>(),
+        );
+        if !range_hint.is_empty() {
+            state.episode_range_input.insert_str(&range_hint);
+        }
+        state.candidates = candidates;
         state.refresh_validation();
         state
     }
@@ -155,7 +213,11 @@ impl DownloadOptionsState {
     #[must_use]
     pub const fn visible_fields(&self) -> &'static [DownloadOptionField] {
         if self.season_number.is_some() {
-            SERIES_FIELDS
+            if matches!(self.scope, DownloadScope::Episodes) {
+                SERIES_FIELDS
+            } else {
+                SERIES_NO_RANGE_FIELDS
+            }
         } else {
             MOVIE_FIELDS
         }
@@ -163,15 +225,31 @@ impl DownloadOptionsState {
 
     #[must_use]
     pub fn header_summary(&self) -> String {
-        match self.season_number {
-            Some(season) => format!(
+        match (self.season_number, self.scope) {
+            (Some(_), DownloadScope::AllSeasons) => format!("{} · All Seasons", self.vod.name),
+            (Some(season), DownloadScope::WholeSeason) => {
+                format!("{} · Season {} (whole)", self.vod.name, season)
+            }
+            (Some(season), DownloadScope::Episodes) => format!(
                 "{} · Season {} · {} episode(s)",
                 self.vod.name,
                 season,
                 self.candidates.len()
             ),
-            None => format!("{} · Movie", self.vod.name),
+            (None, _) => format!("{} · Movie", self.vod.name),
         }
+    }
+
+    pub fn cycle_scope(&mut self, forward: bool) {
+        let all = DownloadScope::ALL;
+        let idx = all.iter().position(|&s| s == self.scope).unwrap_or(0);
+        let next = if forward {
+            (idx + 1) % all.len()
+        } else {
+            idx.checked_sub(1).unwrap_or(all.len() - 1)
+        };
+        self.scope = all[next];
+        self.refresh_validation();
     }
 
     #[must_use]
@@ -190,6 +268,7 @@ impl DownloadOptionsState {
     }
 
     pub fn set_episode_range(&mut self, value: &str) {
+        self.scope = DownloadScope::Episodes;
         self.episode_range_input.select_all();
         self.episode_range_input.delete_char();
         self.episode_range_input.insert_str(value);
@@ -254,7 +333,8 @@ impl DownloadOptionsState {
             DownloadOptionField::EpisodeRange => Some(&mut self.episode_range_input),
             DownloadOptionField::SubtitleLanguages => Some(&mut self.sub_languages_input),
             DownloadOptionField::OutputDir => Some(&mut self.output_dir_input),
-            DownloadOptionField::Quality
+            DownloadOptionField::Scope
+            | DownloadOptionField::Quality
             | DownloadOptionField::MaxConnections
             | DownloadOptionField::Container
             | DownloadOptionField::SubtitlePolicy => None,
@@ -265,7 +345,7 @@ impl DownloadOptionsState {
         self.validation_error =
             if let Err(err) = parse_language_list_csv(text_val(&self.sub_languages_input)) {
                 Some(err.to_string())
-            } else if self.season_number.is_some() {
+            } else if self.season_number.is_some() && self.scope == DownloadScope::Episodes {
                 EpisodeSelection::parse(text_val(&self.episode_range_input))
                     .err()
                     .map(|e| e.to_string())
@@ -289,6 +369,34 @@ impl DownloadOptionsState {
         let language = self.language_value();
 
         if let Some(season_no) = self.season_number {
+            if matches!(
+                self.scope,
+                DownloadScope::WholeSeason | DownloadScope::AllSeasons
+            ) {
+                let (season_field, proto) = match self.scope {
+                    DownloadScope::AllSeasons => (None, "lazy_all_seasons"),
+                    DownloadScope::WholeSeason => (Some(season_no), "lazy_season"),
+                    DownloadScope::Episodes => unreachable!(),
+                };
+                let sentinel = MediaFile {
+                    id: String::new(),
+                    video_id: self.vod.id.clone(),
+                    series_id: String::new(),
+                    name: self.vod.name.clone(),
+                    cmd: String::new(),
+                    protocol: proto.to_owned(),
+                    quality: Some(quality),
+                };
+                return Ok(vec![self.make_request(
+                    season_field,
+                    None,
+                    sentinel,
+                    language,
+                    quality,
+                    output_root,
+                    subtitle_languages,
+                )]);
+            }
             let selection = EpisodeSelection::parse(text_val(&self.episode_range_input))
                 .map_err(|e| e.to_string())?;
             let requests: Vec<DownloadRequest> = self
@@ -296,30 +404,32 @@ impl DownloadOptionsState {
                 .iter()
                 .filter(|c| selection.contains(c.episode_number))
                 .filter_map(|c| {
-                    c.file.clone().map(|source_file| DownloadRequest {
-                        provider_id: self.provider_id,
-                        vod_id: self.vod.id.clone(),
-                        show_title: self.vod.name.clone(),
-                        season_number: Some(season_no),
-                        episode_number: Some(c.episode_number),
-                        language: language.clone(),
-                        quality,
+                    let source_file = c.file.clone().or_else(|| {
+                        c.lazy_ids.as_ref().map(|(sid, eid)| MediaFile {
+                            id: String::new(),
+                            video_id: sid.clone(),
+                            series_id: eid.clone(),
+                            name: String::new(),
+                            cmd: String::new(),
+                            protocol: "lazy".to_owned(),
+                            quality: Some(quality),
+                        })
+                    })?;
+                    Some(self.make_request(
+                        Some(c.season_number),
+                        Some(c.episode_number),
                         source_file,
-                        output_root: output_root.clone(),
-                        max_connections: Some(self.max_connections),
-                        chunk_size_mb: None,
-                        container: self.container,
-                        subtitle_policy: self.subtitle_policy,
-                        subtitle_languages: subtitle_languages.clone(),
-                        imdb_id: self.vod.imdb_id.clone(),
-                        tmdb_id: self.vod.tmdb_id,
-                        year: self.vod.year,
-                    })
+                        language.clone(),
+                        quality,
+                        output_root.clone(),
+                        subtitle_languages.clone(),
+                    ))
                 })
                 .collect();
             if requests.is_empty() {
                 return Err(
-                    "No loaded episode files match that range; expand episodes first".to_owned(),
+                    "No episodes match that range; switch Scope to Whole Season or All Seasons"
+                        .to_owned(),
                 );
             }
             return Ok(requests);
@@ -331,23 +441,46 @@ impl DownloadOptionsState {
             .clone()
             .filter(|c| !c.trim().is_empty())
             .ok_or_else(|| "No playable command available for this movie".to_owned())?;
-        Ok(vec![DownloadRequest {
+        let movie_file = MediaFile {
+            id: self.vod.id.clone(),
+            video_id: self.vod.id.clone(),
+            series_id: String::new(),
+            name: self.vod.name.clone(),
+            cmd,
+            protocol: "hls".to_owned(),
+            quality: Some(quality),
+        };
+        Ok(vec![self.make_request(
+            None,
+            None,
+            movie_file,
+            language,
+            quality,
+            output_root,
+            subtitle_languages,
+        )])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn make_request(
+        &self,
+        season_number: Option<u32>,
+        episode_number: Option<u32>,
+        source_file: MediaFile,
+        language: Option<String>,
+        quality: QualityHeight,
+        output_root: PathBuf,
+        subtitle_languages: Vec<app_domain::subtitle::SubtitleLanguage>,
+    ) -> DownloadRequest {
+        DownloadRequest {
             provider_id: self.provider_id,
             vod_id: self.vod.id.clone(),
             show_title: self.vod.name.clone(),
-            season_number: None,
-            episode_number: None,
+            season_number,
+            episode_number,
             language,
             quality,
-            source_file: MediaFile {
-                id: self.vod.id.clone(),
-                video_id: self.vod.id.clone(),
-                series_id: String::new(),
-                name: self.vod.name.clone(),
-                cmd,
-                protocol: "hls".to_owned(),
-                quality: Some(quality),
-            },
+            source_file,
             output_root,
             max_connections: Some(self.max_connections),
             chunk_size_mb: None,
@@ -357,7 +490,7 @@ impl DownloadOptionsState {
             imdb_id: self.vod.imdb_id.clone(),
             tmdb_id: self.vod.tmdb_id,
             year: self.vod.year,
-        }])
+        }
     }
 }
 

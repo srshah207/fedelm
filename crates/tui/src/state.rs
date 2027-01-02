@@ -21,6 +21,7 @@ use crate::action::{PendingDraftEffect, PendingSubtitleEffect};
 pub use crate::download_options::{DownloadOptionField, DownloadOptionsState};
 use crate::layout::Breakpoint;
 use crate::layout_map::LayoutMap;
+use crate::pane_resize::PaneResizeState;
 use crate::poster_cache::PosterCache;
 pub use crate::provider_form::{ProviderFormField, ProviderFormState, ProviderFormTab};
 use crate::spotlight::{filter_commands, MatchedCommand};
@@ -215,6 +216,7 @@ pub enum ModalState {
     SubtitleSettings(Box<SubtitleSettingsFormState>),
     ConfirmDeleteProvider { id: Uuid, name: String },
     ConfirmDiscardDownload { job_id: Uuid, title: String },
+    ConfirmDeleteDownloads { ids: Vec<Uuid> },
     Help,
     QuitConfirm,
 }
@@ -295,6 +297,8 @@ pub struct DownloadsState {
     pub live_progress: HashMap<Uuid, DownloadProgress>,
     pub speed_history: HashMap<Uuid, VecDeque<u64>>,
     pub selected_job_idx: usize,
+    pub selected_job_ids: BTreeSet<Uuid>,
+    pub scroll_offset: usize,
 }
 
 impl DownloadsState {
@@ -376,9 +380,9 @@ impl DownloadsState {
 
     #[must_use]
     pub fn verified_job_for_vod(&self, vod_id: &str) -> Option<&DownloadJobRecord> {
-        self.jobs
-            .iter()
-            .find(|j| j.vod_id == vod_id && j.status == DownloadStatus::Completed)
+        self.jobs.iter().find(|j| {
+            j.vod_id == vod_id && j.status == DownloadStatus::Completed && j.output_path.is_file()
+        })
     }
 }
 
@@ -399,6 +403,11 @@ pub struct AppState {
     pub toasts: Vec<Toast>,
     next_toast_id: u64,
     pub layout_map: LayoutMap,
+    pub pane_resize: PaneResizeState,
+    pub sidebar_scroll: usize,
+    pub sidebar_max_scroll: usize,
+    pub sidebar_auto_scroll: bool,
+    pub last_area: ratatui::layout::Rect,
     pub poster_cache: PosterCache,
     pub throbber_state: ThrobberState,
     pub pending_drafts: VecDeque<PendingDraftEffect>,
@@ -431,6 +440,11 @@ impl AppState {
             toasts: Vec::new(),
             next_toast_id: 1,
             layout_map: LayoutMap::default(),
+            pane_resize: PaneResizeState::default(),
+            sidebar_scroll: 0,
+            sidebar_max_scroll: 0,
+            sidebar_auto_scroll: false,
+            last_area: ratatui::layout::Rect::new(0, 0, 140, 40),
             poster_cache: PosterCache::placeholder(),
             throbber_state: ThrobberState::default(),
             pending_drafts: VecDeque::new(),

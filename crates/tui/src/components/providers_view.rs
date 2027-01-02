@@ -8,7 +8,7 @@ use ratatui::text::Span;
 use ratatui::widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table, TableState};
 use ratatui::Frame;
 
-use crate::layout_map::{HitTarget, ProviderTabButton};
+use crate::layout_map::{HitTarget, ProviderTabButton, ScrollTarget};
 use crate::state::{AppState, FocusPane};
 
 pub fn render(frame: &mut Frame<'_>, area: Rect, state: &mut AppState) {
@@ -108,21 +108,28 @@ fn render_provider_table(
         Constraint::Length(18),
     ];
     let mut table_state = TableState::default().with_selected(Some(state.selected_provider_idx));
+    state
+        .layout_map
+        .register_scroll_zone(ScrollTarget::MainList, table_area);
     frame.render_stateful_widget(
         Table::new(rows, widths).header(header),
         table_area,
         &mut table_state,
     );
-    for i in 0..state.providers.len() {
+    let offset = table_state.offset();
+    let visible = usize::from(table_area.height.saturating_sub(1));
+    for row_idx in 0..visible {
+        let data_idx = offset + row_idx;
+        if data_idx >= state.providers.len() {
+            break;
+        }
         let y = table_area
             .y
-            .saturating_add(1 + u16::try_from(i).unwrap_or(0));
-        if y < table_area.bottom() {
-            state.layout_map.register_click(
-                Rect::new(table_area.x, y, table_area.width, 1),
-                HitTarget::ProviderTabRow(i),
-            );
-        }
+            .saturating_add(1 + u16::try_from(row_idx).unwrap_or(0));
+        state.layout_map.register_click(
+            Rect::new(table_area.x, y, table_area.width, 1),
+            HitTarget::ProviderTabRow(data_idx),
+        );
     }
 }
 

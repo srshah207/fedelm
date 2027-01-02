@@ -15,28 +15,28 @@ expression: "render_at(&mut state, 140, 40)"
 │                    ││                                                                │││                                                ││
 │ CATEGORIES         ││                                                                │││                  [ No Poster ]                 ││
 │  No categories load││         ╭ Download Options ────────────────────────────────────────────────────────╮                              ││
-│                    ││         │ Shaque: Trust No One · Season 1 · 3 episode(s)                           │                              ││
+│                    ││         │ Shaque: Trust No One · Season 1 (whole)                                  │                              ││
 │                    ││         │──────────────────────────────────────────────────────────────────────────│                              ││
+│                    ││         │ Scope                Whole Season (←/→)                                  │                              ││
 │                    ││         │ Language Filter      English                                             │                              ││
 │                    ││         │ Quality              1080p (←/→)                                         │                              ││
-│                    ││         │ Episode Range        1-3                                                 │                              ││
 │                    ││         │ Max Connections      8 (←/→ · Lower if HTTP 429/458)                     │                              ││
 │                    ││         │ Container / Subs     [MP4]    Subs:fallback    eng                       │──────────────────────────────╯│
-│                    ││         │ Output Directory     D:/Downloads                                        │e                             ▲│
-│                    ││         │                                                                          │es                            █│
-│                    ││         │                                                                          │───────────────────────────── █│
-│                    ││         │                                                                          │                              █│
-│                    ││         │                                                                          │                              █│
-│                    ││         │                                                                          │                              █│
-│                    ││         │ Tab Field · Ctrl+S Queue · Esc Cancel                    Queue Download  │                              █│
-│                    ││         ╰──────────────────────────────────────────────────────────────────────────╯oaded                         █│
-│                    ││                                                                ││Subs:     —                                      █│
-│                    ││                                                                ││                                                 █│
-│                    ││                                                                ││SYNOPSIS                                         █│
-│                    ││                                                                ││No synopsis provided by portal.                  █│
-│                    ││                                                                ││                                                 ║│
-│                    ││                                                                ││                                                 ▼│
-│                    ││                                                                ││◄███████████████████████████████████████████████► │
+│                    ││         │ Output Directory     D:/Downloads                                        │e                              │
+│                    ││         │                                                                          │es                             │
+│                    ││         │                                                                          │─────────────────────────────  │
+│                    ││         │                                                                          │                               │
+│                    ││         │                                                                          │                               │
+│                    ││         │                                                                          │                               │
+│                    ││         │                                                                          │                               │
+│                    ││         │ Tab Field · Ctrl+S Queue · Esc Cancel                    Queue Download  │oaded                          │
+│                    ││         ╰──────────────────────────────────────────────────────────────────────────╯                               │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││SYNOPSIS                                          │
+│                    ││                                                                ││No synopsis provided by portal.                   │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
+│                    ││                                                                ││                                                  │
 │                    ││                                                                ││                                                  │
 │                    ││ Showing 1 of 0 · Page 1                                        ││ ▶ Play (p)   ▸ Seasons       ⬇ DL (d)            │
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────╯

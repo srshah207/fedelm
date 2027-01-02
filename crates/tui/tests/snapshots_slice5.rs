@@ -21,7 +21,6 @@ use jiff::Timestamp;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::Terminal;
-use std::path::PathBuf;
 use uuid::Uuid;
 
 fn base_state() -> AppState {
@@ -113,6 +112,8 @@ fn base_state() -> AppState {
 }
 
 fn completed_job(ts: Timestamp) -> DownloadJobRecord {
+    let real_path = std::env::temp_dir().join("fedelm-snapshot-shaque.mp4");
+    let _ = std::fs::write(&real_path, b"snap");
     DownloadJobRecord {
         id: Uuid::nil(),
         provider_id: Uuid::nil(),
@@ -123,7 +124,7 @@ fn completed_job(ts: Timestamp) -> DownloadJobRecord {
         language: Some("Hindi".to_owned()),
         quality: QualityHeight::new(1080).expect("valid height"),
         container: app_domain::subtitle::OutputContainer::Mp4,
-        output_path: PathBuf::from("shaque.mp4"),
+        output_path: real_path,
         duration_secs: Some(2400.0),
         status: DownloadStatus::Completed,
         error_message: None,

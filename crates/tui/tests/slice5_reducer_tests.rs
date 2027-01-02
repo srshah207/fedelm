@@ -443,3 +443,112 @@ fn series_tree_renders_error_and_empty_states_without_stuck_loading_text() {
         .collect();
     assert!(err_text.contains("exceeded pagination safety cap"));
 }
+
+#[test]
+fn clicking_sidebar_category_exits_drilldown_clears_search_and_moves_arrows() {
+    use app_domain::vod::Category;
+    use app_tui::state::FocusPane;
+    use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+
+    let mut state = AppState::new(ThemeMode::Dark);
+    state.library.categories = vec![
+        Category {
+            id: "*".to_owned(),
+            title: "All".to_owned(),
+            alias: "all".to_owned(),
+            censored: false,
+        },
+        Category {
+            id: "10".to_owned(),
+            title: "Movies".to_owned(),
+            alias: "movies".to_owned(),
+            censored: false,
+        },
+    ];
+    state.library.items = vec![
+        sample_vod("1", "Movie A", VodKind::Movie),
+        sample_vod("2", "Movie B", VodKind::Movie),
+    ];
+    state.library.drill_down = Some(app_tui::state::SeriesDrillDown::new(sample_vod(
+        "9",
+        "Open Series",
+        VodKind::Series,
+    )));
+    state.library.search_focused = true;
+    state.focus = FocusPane::Sidebar;
+    state
+        .layout_map
+        .register_sidebar_category(1, ratatui::layout::Rect::new(2, 10, 18, 1));
+
+    let _ = reduce(
+        &mut state,
+        Action::Mouse(MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column: 5,
+            row: 10,
+            modifiers: KeyModifiers::NONE,
+        }),
+    );
+
+    assert!(
+        state.library.drill_down.is_none(),
+        "clicking a sidebar category must exit Series Outline"
+    );
+    assert!(
+        !state.library.search_focused,
+        "clicking a sidebar category must release search box focus"
+    );
+    assert_eq!(state.focus, FocusPane::Main);
+
+    let _ = reduce(
+        &mut state,
+        Action::Key(KeyEvent {
+            code: KeyCode::Down,
+            modifiers: KeyModifiers::NONE,
+            kind: KeyEventKind::Press,
+            state: KeyEventState::NONE,
+        }),
+    );
+    assert_eq!(state.library.selected_row, 1);
+}
+
+#[test]
+fn provider_form_edits_max_concurrent_jobs_within_bounds_and_defaults_safe() {
+    use app_tui::provider_form::{ProviderFormField, ProviderFormTab};
+
+    let mut form = ProviderFormState::new_empty();
+    assert_eq!(form.max_concurrent_jobs, 1);
+    assert_eq!(form.max_connections, 4);
+    form.name_input.insert_str("Portal");
+    form.url_input
+        .insert_str("https://portal.example.test/server/load.php");
+    form.mac_input.insert_str("00:1A:79:00:00:01");
+    form.set_tab(ProviderFormTab::AuthAndDefaults);
+    form.focused_field = ProviderFormField::MaxConcurrentJobs;
+
+    let mut state = AppState::new(ThemeMode::Dark);
+    state.modal = Some(ModalState::ProviderForm(Box::new(form)));
+
+    // Left at 1 stays clamped at 1; Right steps up and clamps at 4.
+    let _ = reduce(&mut state, press(KeyCode::Left, KeyModifiers::NONE));
+    for _ in 0..6 {
+        let _ = reduce(&mut state, press(KeyCode::Right, KeyModifiers::NONE));
+    }
+    let ModalState::ProviderForm(f) = state.modal.as_ref().expect("form open") else {
+        panic!("expected ProviderForm modal");
+    };
+    assert_eq!(f.max_concurrent_jobs, 4);
+    let draft = f.to_draft().expect("valid draft");
+    assert_eq!(draft.max_concurrent_jobs, 4);
+    let patch = f.to_patch().expect("valid patch");
+    assert_eq!(patch.max_concurrent_jobs, Some(4));
+
+    // Navigating down on AuthAndDefaults scrolls the modal when fields exceed viewport height.
+    for _ in 0..2 {
+        let _ = reduce(&mut state, press(KeyCode::Tab, KeyModifiers::NONE));
+    }
+    let ModalState::ProviderForm(f2) = state.modal.as_ref().expect("form open") else {
+        panic!("expected ProviderForm modal");
+    };
+    assert!(f2.device_scroll > 0);
+}

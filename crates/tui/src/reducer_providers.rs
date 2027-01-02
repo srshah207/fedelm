@@ -242,9 +242,9 @@ fn advance_field(form: &mut ProviderFormState, forward: bool) {
         idx.checked_sub(1).unwrap_or(len - 1)
     };
     form.focused_field = fields[next];
-    if form.active_tab == ProviderFormTab::DeviceIdentity && next >= 8 {
+    if fields.len() > 10 && next >= 8 {
         form.device_scroll = u16::try_from(next.saturating_sub(6)).unwrap_or(0);
-    } else if form.active_tab == ProviderFormTab::DeviceIdentity && next < 3 {
+    } else if fields.len() > 10 && next < 3 {
         form.device_scroll = 0;
     }
 }
@@ -292,6 +292,14 @@ fn handle_toggle_field(form: &mut ProviderFormState, code: KeyCode) -> bool {
         }
         (ProviderFormField::MaxConnections, KeyCode::Right) => {
             form.max_connections = (form.max_connections + 1).min(16);
+            true
+        }
+        (ProviderFormField::MaxConcurrentJobs, KeyCode::Left) => {
+            form.max_concurrent_jobs = form.max_concurrent_jobs.saturating_sub(1).max(1);
+            true
+        }
+        (ProviderFormField::MaxConcurrentJobs, KeyCode::Right) => {
+            form.max_concurrent_jobs = (form.max_concurrent_jobs + 1).min(4);
             true
         }
         (ProviderFormField::ChunkSizeMb, KeyCode::Left) => {

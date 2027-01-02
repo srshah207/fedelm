@@ -229,4 +229,6 @@ pub struct DownloadedMedia {
     pub bytes_written: u64,
     #[serde(default)]
     pub subtitle_tracks: Vec<ExternalSubtitleInput>,
+    #[serde(default)]
+    pub resolved_height: Option<u32>,
 }
